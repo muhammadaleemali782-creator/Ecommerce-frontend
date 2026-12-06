@@ -780,9 +780,19 @@ export default function PPCWallet({ setPage }) {
                         </td>
                         <td className="p-3 font-bold text-emerald-500">
                           ₹{rupee.toFixed(2)}
-                          <div className="text-[10px] text-stone-400 font-normal mt-0.5">
-                            {item.ppcCount} × ₹{rate} × {pct}%
-                          </div>
+                          {item.commissionType === "drp" ? (
+                            <div className="text-[10px] text-stone-400 font-normal mt-0.5">
+                              {item.discountGiven > 0
+                                ? `Base ₹${Number(item.drpGross || rupee).toFixed(0)} − Disc ₹${Number(item.discountGiven).toFixed(0)}`
+                                : "Direct Sell DRP"}
+                            </div>
+                          ) : item.commissionType === "vendor" ? (
+                            <div className="text-[10px] text-stone-400 font-normal mt-0.5">Base price payout</div>
+                          ) : (
+                            <div className="text-[10px] text-stone-400 font-normal mt-0.5">
+                              {item.ppcCount} × ₹{rate} × {pct}%
+                            </div>
+                          )}
                         </td>
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded-md text-[10px] font-mono ${

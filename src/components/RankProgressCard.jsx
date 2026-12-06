@@ -91,7 +91,7 @@ export default function RankProgressCard({ setPage, compact = false }) {
     currentRole === "seller"
       ? "Aapko abhi har sale par Direct Cash (DRP) milta hai. Super DS banne par PPC income shuru hogi."
       : currentRole === "super_ds"
-        ? "Aap Super DS hain — aapko team & sales se PPC income milti hai (DRP nahi)."
+        ? "Aap Super DS hain — aapko direct sale par DRP cash aur team/sales se PPC income dono milti hai."
         : currentRole === "distributor"
           ? "Aap Distributor hain — aapko Network PPC + Royalty Pool income milti hai."
           : "Ek confirmed order me required PPC poora karke DS upgrade request kar sakte hain."

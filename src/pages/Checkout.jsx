@@ -8,11 +8,12 @@ import DraftBanner from "../components/DraftBanner"
 const RC = {
   admin:       { bg:"#f5f3ff", border:"#7c3aed", dot:"#7c3aed", icon:"👑", label:"Admin" },
   distributor: { bg:"#f0fdf4", border:"#16a34a", dot:"#16a34a", icon:"🏢", label:"Distributor" },
-  seller:      { bg:"#eff6ff", border:"#3b82f6", dot:"#3b82f6", icon:"🛒", label:"Seller" },
+  super_ds:    { bg:"#fef3c7", border:"#d97706", dot:"#d97706", icon:"⭐", label:"Super DS" },
+  seller:      { bg:"#eff6ff", border:"#3b82f6", dot:"#3b82f6", icon:"🛒", label:"DS (Seller)" },
   user:        { bg:"#f8fafc", border:"#94a3b8", dot:"#94a3b8", icon:"👤", label:"User" },
 }
 const getRC = (role) => RC[role] || RC.user
-const ROLE_SORT = { distributor:0, seller:1, user:2, admin:3 }
+const ROLE_SORT = { distributor:0, super_ds:1, seller:2, user:3, admin:4 }
 
 /* ── Level Badge ── */
 function LevelBadge({ level }) {
@@ -144,7 +145,7 @@ function NetworkPicker({ downline, selected, onSelect, callerRole }) {
 
 /* ── Main Checkout ── */
 export default function Checkout({ setPage }) {
-  const { cart, clearCart } = useStore()
+  const { cart, clearCart, products = [] } = useStore()
   const { user } = useAuth() || {}
 
   const DRAFT_KEY = "checkout"
@@ -152,6 +153,7 @@ export default function Checkout({ setPage }) {
   const [name,    setName]    = useState(draft.name || "")
   const [phone,   setPhone]   = useState(draft.phone || "")
   const [address, setAddress] = useState(draft.address || "")
+  const [itemDiscounts, setItemDiscounts] = useState({})
   const [loading, setLoading] = useState(false)
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
 
@@ -183,17 +185,68 @@ export default function Checkout({ setPage }) {
     setHasRestoredDraft(false)
   }
 
-  // ✅ Distributor AND seller both can place on behalf
+  // ✅ Distributor, Super DS AND DS (seller) can place on behalf
   // Distributor: MUST select someone (seller/user only), cannot order for self or other distributors
-  // Seller: can order for self OR on behalf of someone
+  // DS / Super DS: can order for self OR on behalf of someone, AND can give customer discount (deducted from DRP)
   const isDistributor = user?.role === "distributor"
-  const canPlaceOnBehalf = user?.role === "seller" || user?.role === "distributor"
+  const canPlaceOnBehalf = ["seller", "super_ds", "distributor"].includes(user?.role)
+  const canGiveDiscount = user?.role === "seller" || user?.role === "super_ds"
   const [showPicker,    setShowPicker]    = useState(false)
   const [onBehalfOf,    setOnBehalfOf]    = useState(null) // selected user object
   const [downline,      setDownline]      = useState([])
   const [downlineLoading, setDownlineLoading] = useState(false)
 
-  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
+  const prodMap = useMemo(() => new Map(products.map(p => [String(p._id || p.id), p])), [products])
+
+  const cartSummary = useMemo(() => {
+    let subtotal = 0
+    let discountTotal = 0
+    let drpGrossTotal = 0
+
+    const enriched = cart.map((item) => {
+      const pid = String(item.productId || item._id || item.id || "")
+      const liveProd = prodMap.get(pid) || item
+      const qty = Math.max(1, Number(item.qty || 1))
+      const unitPrice = Number(liveProd.price ?? item.price ?? 0)
+      const lineSub = Math.round(unitPrice * qty * 100) / 100
+
+      let unitDrp = Number(liveProd.effectiveDrpRupees ?? 0)
+      if (!unitDrp && liveProd.drpValue != null) {
+        unitDrp = liveProd.drpType === "fixed"
+          ? Number(liveProd.drpValue)
+          : Math.round(((unitPrice * Number(liveProd.drpValue)) / 100) * 100) / 100
+      }
+      const lineMaxDrp = Math.max(0, Math.round(unitDrp * qty * 100) / 100)
+      const rawDisc = canGiveDiscount ? Math.max(0, Number(itemDiscounts[pid] || 0)) : 0
+      const lineDisc = Math.round(Math.min(rawDisc, lineMaxDrp, lineSub) * 100) / 100
+      const lineDrpNet = Math.max(0, Math.round((lineMaxDrp - lineDisc) * 100) / 100)
+
+      subtotal += lineSub
+      discountTotal += lineDisc
+      drpGrossTotal += lineMaxDrp
+
+      return {
+        ...item,
+        _pid: pid,
+        unitPrice,
+        qty,
+        lineSub,
+        lineMaxDrp,
+        lineDisc,
+        lineDrpNet,
+      }
+    })
+
+    subtotal = Math.round(subtotal * 100) / 100
+    discountTotal = Math.round(discountTotal * 100) / 100
+    drpGrossTotal = Math.round(drpGrossTotal * 100) / 100
+    const drpNetTotal = Math.max(0, Math.round((drpGrossTotal - discountTotal) * 100) / 100)
+    const total = Math.max(0, Math.round((subtotal - discountTotal) * 100) / 100)
+
+    return { enriched, subtotal, discountTotal, drpGrossTotal, drpNetTotal, total }
+  }, [cart, prodMap, itemDiscounts, canGiveDiscount])
+
+  const { enriched: cartLines, subtotal, discountTotal, drpGrossTotal, drpNetTotal, total } = cartSummary
 
   /* Load downline when picker opens */
   useEffect(() => {
@@ -223,12 +276,13 @@ export default function Checkout({ setPage }) {
     setLoading(true)
     try {
       const token = localStorage.getItem("token")
-      const backendItems = cart.map(i => ({
-        productId:   i.productId || i._id || i.id,
-        productName: i.productName || i.title,
-        price:       Number(i.price),
-        qty:         Number(i.qty),
-        total:       Number(i.price) * Number(i.qty)
+      const backendItems = cartLines.map(i => ({
+        productId:      i._pid,
+        productName:    i.productName || i.title,
+        price:          Number(i.unitPrice),
+        qty:            Number(i.qty),
+        sellerDiscount: Number(i.lineDisc || 0),
+        total:          Number(i.lineSub - i.lineDisc)
       }))
 
       const payload = {
@@ -236,6 +290,8 @@ export default function Checkout({ setPage }) {
         phone,
         address,
         items: backendItems,
+        subtotal,
+        discountTotal,
         total,
         ...(onBehalfOf ? { onBehalfOfId: onBehalfOf._id } : {})
       }
@@ -254,7 +310,7 @@ export default function Checkout({ setPage }) {
       clearCart()
       // ✅ Role-based redirect to correct orders page
       const role = user?.role
-      if (role === "seller")      setPage("seller-orders")
+      if (role === "seller" || role === "super_ds") setPage("seller-orders")
       else if (role === "distributor") setPage("distributor-orders")
       else if (role === "admin")   setPage("admin-orders")
       else                         setPage("seller-orders") // user/fallback
@@ -359,19 +415,80 @@ export default function Checkout({ setPage }) {
             />
           </div>
 
-          {/* Order Summary */}
+          {/* Order Summary & DS/Super DS Customer Discount */}
           <div style={{ background:"#f8fafc", borderRadius:10, padding:"14px", marginBottom:20, border:"1px solid #e8eef4" }}>
             <div style={{ fontSize:12, fontWeight:700, color:"#475569", marginBottom:8 }}>📦 Order Summary</div>
-            {cart.map((item,i) => (
-              <div key={i} style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"#64748b", marginBottom:4 }}>
-                <span>{item.productName||item.title} × {item.qty}</span>
-                <span style={{ fontWeight:600, color:"#334155" }}>₹{(item.price*item.qty).toLocaleString()}</span>
+            {cartLines.map((item,i) => (
+              <div key={item._pid || i} style={{ marginBottom: canGiveDiscount && item.lineMaxDrp > 0 ? 10 : 4, paddingBottom: canGiveDiscount && item.lineMaxDrp > 0 ? 8 : 0, borderBottom: canGiveDiscount && item.lineMaxDrp > 0 ? "1px dashed #cbd5e1" : "none" }}>
+                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"#64748b" }}>
+                  <span>{item.productName||item.title} × {item.qty}</span>
+                  <span style={{ fontWeight:600, color:"#334155" }}>
+                    {item.lineDisc > 0 ? (
+                      <>
+                        <span style={{ textDecoration:"line-through", color:"#94a3b8", marginRight:6 }}>₹{item.lineSub.toLocaleString()}</span>
+                        <span style={{ color:"#16a34a", fontWeight:700 }}>₹{(item.lineSub - item.lineDisc).toLocaleString()}</span>
+                      </>
+                    ) : (
+                      <>₹{item.lineSub.toLocaleString()}</>
+                    )}
+                  </span>
+                </div>
+                {canGiveDiscount && item.lineMaxDrp > 0 && (
+                  <div style={{ marginTop:6, display:"flex", flexWrap:"wrap", alignItems:"center", justifyContent:"space-between", gap:8, background:"#ecfdf5", padding:"6px 10px", borderRadius:8, border:"1px solid #a7f3d0", fontSize:11 }}>
+                    <span style={{ color:"#065f46", fontWeight:600 }}>
+                      💵 DRP: <strong>₹{item.lineMaxDrp}</strong> → Net: <strong>₹{item.lineDrpNet}</strong>
+                    </span>
+                    <label style={{ display:"flex", alignItems:"center", gap:6, color:"#047857", fontWeight:700 }}>
+                      <span>Discount (₹):</span>
+                      <input
+                        type="number"
+                        min="0"
+                        max={Math.min(item.lineMaxDrp, item.lineSub)}
+                        step="1"
+                        value={itemDiscounts[item._pid] ?? ""}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          if (raw === "") {
+                            setItemDiscounts(prev => { const next = { ...prev }; delete next[item._pid]; return next })
+                            return
+                          }
+                          const maxAllowed = Math.min(item.lineMaxDrp, item.lineSub)
+                          const clamped = Math.max(0, Math.min(maxAllowed, Number(raw) || 0))
+                          setItemDiscounts(prev => ({ ...prev, [item._pid]: clamped }))
+                        }}
+                        placeholder="0"
+                        style={{ width:72, padding:"3px 6px", borderRadius:6, border:"1px solid #10b981", background:"#fff", color:"#0f172a", fontWeight:700, fontSize:12, textAlign:"right" }}
+                      />
+                    </label>
+                  </div>
+                )}
               </div>
             ))}
+
+            {discountTotal > 0 && (
+              <>
+                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"#64748b", marginTop:6 }}>
+                  <span>Subtotal</span>
+                  <span>₹{subtotal.toLocaleString()}</span>
+                </div>
+                <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"#16a34a", fontWeight:700, marginTop:3 }}>
+                  <span>🏷️ Customer Discount (from DRP)</span>
+                  <span>−₹{discountTotal.toLocaleString()}</span>
+                </div>
+              </>
+            )}
+
             <div style={{ borderTop:"1px solid #e2e8f0", marginTop:8, paddingTop:8, display:"flex", justifyContent:"space-between" }}>
-              <span style={{ fontWeight:700, color:"#1e293b" }}>Total</span>
+              <span style={{ fontWeight:700, color:"#1e293b" }}>Total Payable</span>
               <span style={{ fontWeight:800, fontSize:16, color:"#16a34a" }}>₹{total.toLocaleString()}</span>
             </div>
+
+            {canGiveDiscount && drpGrossTotal > 0 && (
+              <div style={{ marginTop:8, padding:"7px 10px", background:"#f0fdf4", borderRadius:8, border:"1px solid #86efac", fontSize:11, color:"#166534", fontWeight:700, display:"flex", justifyContent:"space-between" }}>
+                <span>💵 Your DRP ({drpGrossTotal} − {discountTotal} disc)</span>
+                <span>Net: ₹{drpNetTotal.toLocaleString()}</span>
+              </div>
+            )}
 
             {/* Attribution notice */}
             {onBehalfOf && (

@@ -186,7 +186,20 @@ export default function SellerOrders() {
               <div className="flex justify-between items-start">
                 <div>
                   <p className="font-mono text-xs text-gray-400">#{order._id.slice(-6)}</p>
-                  <p className="font-bold text-lg">₹{fmt(order.total)}</p>
+                  <p className="font-bold text-lg">
+                    ₹{fmt(order.total)}
+                    {(order.discountTotal || 0) > 0 && (
+                      <span className="ml-2 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">
+                        🏷️ Discount −₹{fmt(order.discountTotal)}
+                      </span>
+                    )}
+                  </p>
+                  {["seller", "super_ds", "admin"].includes(user?.role) && (order.drpGrossTotal || 0) > 0 && (
+                    <div className="text-[11px] font-mono text-emerald-600 font-bold mt-0.5">
+                      💵 DRP: ₹{fmt(order.drpNetTotal ?? Math.max(0, order.drpGrossTotal - (order.discountTotal || 0)))}
+                      {(order.discountTotal || 0) > 0 ? ` (₹${fmt(order.drpGrossTotal)} − ₹${fmt(order.discountTotal)} disc)` : ""}
+                    </div>
+                  )}
                   <div className={`text-base font-bold ${isDark ? "text-stone-100" : "text-gray-900"}`}>
                     {order.customerFullName || order.userId?.fullName || order.customerName || "Customer"}
                   </div>
@@ -294,7 +307,7 @@ export default function SellerOrders() {
       )}
 
       {/* Invoice Modal */}
-      {invoice && <InvoiceModal order={invoice} onClose={() => setInvoice(null)} viewerRole={isUser ? "user" : "seller"} />}
+      {invoice && <InvoiceModal order={invoice} onClose={() => setInvoice(null)} viewerRole={isUser ? "user" : (user?.role || "seller")} />}
     </div>
   )
 }

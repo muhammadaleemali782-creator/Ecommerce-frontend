@@ -328,9 +328,16 @@ export default function WithdrawalRequest() {
     if (key === "distBalanceWallet")                               return "Prior Distributor PPC Balance"
     if (key === "distributorWallet")                               return "Distributor Wallet"
     if (key === "royaltyWallet")                                   return "Royalty & Salary Cash Wallet"
-    if (key === "drpWallet")                                       return "DRP Cash Wallet (DS)"
+    if (key === "drpWallet")                                       return "DRP Cash Wallet (Direct Sale)"
     if (key === "vendorWallet")                                    return "Vendor Product Cash Wallet"
     return key
+  }
+
+  const drpSources = (walletData?.history || []).filter(e => e.commissionType === "drp")
+  const drpSummary = walletData?.drpSummary || {
+    grossDRPEarned: drpSources.reduce((s, d) => s + Number(d.drpGross || d.rupeeValue || 0), 0),
+    totalDiscountGiven: drpSources.reduce((s, d) => s + Number(d.discountGiven || 0), 0),
+    netDRPEarned: Number(walletData?.totalDRPEarned || drpSources.reduce((s, d) => s + Number(d.rupeeValue || 0), 0)),
   }
 
   const activeSources = (() => {
@@ -507,15 +514,100 @@ export default function WithdrawalRequest() {
         <div className={`grid grid-cols-2 border-b text-center text-xs py-3 ${
           isDark ? "border-white/[0.06] bg-black/20 text-stone-400" : "border-stone-100 bg-stone-50 text-stone-600"
         }`}>
-          <div className={isDark ? "border-r border-white/[0.06]" : "border-r border-stone-200"}>
-            Total Earned: <span className="font-black text-purple-400">{totalPPCEarned} PPC</span>
-          </div>
-          <div>
-            Withdrawn: <span className="font-black text-rose-400">{totalWithdrawn.toFixed(2)} PPC</span>
-          </div>
+          {walletData?.role === "seller" ? (
+            <>
+              <div className={isDark ? "border-r border-white/[0.06]" : "border-r border-stone-200"}>
+                Net DRP Earned: <span className="font-black text-emerald-500">₹{Number(drpSummary.netDRPEarned || 0).toLocaleString("en-IN")}</span>
+              </div>
+              <div>
+                Discounts Passed: <span className="font-black text-amber-500">−₹{Number(drpSummary.totalDiscountGiven || 0).toLocaleString("en-IN")}</span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className={isDark ? "border-r border-white/[0.06]" : "border-r border-stone-200"}>
+                Total Earned: <span className="font-black text-purple-400">{totalPPCEarned} PPC</span>
+              </div>
+              <div>
+                Withdrawn: <span className="font-black text-rose-400">{totalWithdrawn.toFixed(2)} PPC</span>
+              </div>
+            </>
+          )}
         </div>
 
+        {/* ── DRP Income & Customer Discount Breakdown (For DS & Super DS Direct Sales) ── */}
+        {(drpSources.length > 0 || (walletData?.drpWallet || 0) > 0 || ["seller", "super_ds"].includes(walletData?.role)) && (
+          <div className={`p-4 sm:p-6 border-b space-y-3 ${isDark ? "border-white/[0.06]" : "border-stone-100"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-emerald-500">
+                💵 DRP Income & Customer Discount Breakdown
+              </p>
+              <span className={`text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border ${
+                isDark ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" : "bg-emerald-50 border-emerald-200 text-emerald-800"
+              }`}>
+                Base ₹{drpSummary.grossDRPEarned.toLocaleString("en-IN")} − Disc ₹{drpSummary.totalDiscountGiven.toLocaleString("en-IN")} = Net ₹{drpSummary.netDRPEarned.toLocaleString("en-IN")}
+              </span>
+            </div>
+
+            {drpSources.length === 0 ? (
+              <p className="text-xs text-stone-400">Abhi koi confirmed direct-sale DRP order nahi hai.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {drpSources.map((src, idx) => {
+                  const gross = Number(src.drpGross || src.rupeeValue || 0)
+                  const disc  = Number(src.discountGiven || 0)
+                  const net   = Number(src.rupeeValue || 0)
+                  const ordId = src.orderId?._id ? `#${String(src.orderId._id).slice(-6)}` : ""
+                  return (
+                    <div
+                      key={src._id || idx}
+                      className={`p-3.5 rounded-2xl border space-y-2 ${
+                        isDark ? "bg-emerald-500/[0.04] border-emerald-500/20" : "bg-emerald-50/50 border-emerald-200"
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-black">
+                            {src.sourceLabel || "Direct Sale"} {ordId && <span className="font-mono text-sky-500">{ordId}</span>}
+                          </div>
+                          <div className="text-[10.5px] text-stone-400">
+                            {src.fromUserFullName || src.fromUserName || "Customer"} {src.fromUserName ? `(${src.fromUserName})` : ""} • {src.createdAt ? new Date(src.createdAt).toLocaleDateString("en-IN") : ""}
+                          </div>
+                        </div>
+                        <div className="text-right font-mono text-xs">
+                          <div className="text-emerald-500 font-black text-sm">+₹{net.toLocaleString("en-IN")} DRP</div>
+                          {disc > 0 && (
+                            <div className="text-[10.5px] text-amber-500 font-bold">
+                              Base ₹{gross.toLocaleString("en-IN")} − Disc ₹{disc.toLocaleString("en-IN")}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      {Array.isArray(src.items) && src.items.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {src.items.map((it, ii) => (
+                            <span
+                              key={ii}
+                              className={`text-[10px] px-2 py-0.5 rounded-md border font-mono ${
+                                isDark ? "bg-black/30 border-white/10 text-stone-300" : "bg-white border-stone-200 text-stone-700"
+                              }`}
+                            >
+                              {it.productName || it.title || "Item"} × {it.qty || 1}
+                              {(it.sellerDiscount || 0) > 0 ? ` (Disc −₹${it.sellerDiscount})` : ""}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ── Active PPC Sources Breakdown ── */}
+        {(walletData?.role !== "seller" || currentBalance > 0) && (
         <div className="p-4 sm:p-6 space-y-4">
           <p className="text-xs font-bold uppercase tracking-wider text-stone-400">
             💎 Meri PPC Kahan Se Aayi — Breakdown
@@ -645,6 +737,7 @@ export default function WithdrawalRequest() {
             </>
           )}
         </div>
+        )}
       </div>
 
       {/* ── NEW WITHDRAWAL FORM ── */}

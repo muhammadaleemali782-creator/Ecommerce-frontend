@@ -345,7 +345,12 @@ export default function PPCStatement({ setPage }) {
                       )}
                     </td>
                     <td className="py-3 px-4 text-right font-black text-emerald-500 text-sm">
-                      ₹{row.rupeeValue.toLocaleString("en-IN")}
+                      <div>₹{row.rupeeValue.toLocaleString("en-IN")}</div>
+                      {row.commissionType === "drp" && row.discountGiven > 0 && (
+                        <div className="text-[10px] text-amber-500 font-semibold">
+                          Base ₹{Number(row.drpGross || 0).toLocaleString("en-IN")} − Disc ₹{Number(row.discountGiven).toLocaleString("en-IN")}
+                        </div>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -371,6 +376,11 @@ export default function PPCStatement({ setPage }) {
                       {row.commissionType === "drp" ? "DRP ₹" : row.commissionType === "vendor" ? "Vendor ₹" : `+${row.ppcCount} PPC`}
                     </span>
                     <div className="font-bold text-xs text-emerald-500">₹{row.rupeeValue.toLocaleString("en-IN")}</div>
+                    {row.commissionType === "drp" && row.discountGiven > 0 && (
+                      <div className="text-[10px] text-amber-500 font-semibold">
+                        ₹{Number(row.drpGross || 0).toLocaleString("en-IN")} − ₹{Number(row.discountGiven).toLocaleString("en-IN")} disc
+                      </div>
+                    )}
                   </div>
                 </div>
 

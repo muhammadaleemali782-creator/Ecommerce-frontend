@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react"
 import jsPDF from "jspdf"
 import html2canvas from "html2canvas"
 import { FESTIVAL_GROUPS, getThemeById } from "../data/festiveThemes.js"
+import { useAuth } from "../context/AuthContext"
 import EducaLogo from "./EducaLogo"
 
 const STATUS_META = {
@@ -37,11 +38,15 @@ function StepIcon({ type, color, size=15 }) {
 /* ══════════════════════════════════════
    NORMAL A4 INVOICE
 ══════════════════════════════════════ */
-function NormalInvoice({ order, settings, theme, invNo, meta }) {
-  const items    = order.items||[]
-  const subtotal = items.reduce((s,i)=>s+(i.price||0)*(i.qty||i.quantity||1),0)
-  const total    = order.total||subtotal
-  const tc       = theme||null
+function NormalInvoice({ order, settings, theme, invNo, meta, viewerRole }) {
+  const items         = order.items||[]
+  const rawItemSub    = items.reduce((s,i)=>s+(i.price||0)*(i.qty||i.quantity||1),0)
+  const subtotal      = Number(order.subtotal || rawItemSub)
+  const discountTotal = Number(order.discountTotal ?? items.reduce((s,i)=>s+Number(i.sellerDiscount||0),0))
+  const total         = order.total ?? Math.max(0, subtotal - discountTotal)
+  const showDRPBox    = ["seller", "super_ds", "admin"].includes(viewerRole) && ((order.drpGrossTotal || 0) > 0 || discountTotal > 0)
+  const netDRP        = Number(order.drpNetTotal ?? Math.max(0, (order.drpGrossTotal || 0) - discountTotal))
+  const tc            = theme||null
   const headerBg = tc ? tc.gradient : (settings?.themeColor||"#1e293b")
   const paperBg  = tc?.paperBg||"#fff"
   const accent   = tc?.accent||(settings?.themeColor||"#1e293b")
@@ -321,7 +326,9 @@ function NormalInvoice({ order, settings, theme, invNo, meta }) {
             ):items.map((item,i)=>{
               const qty=item.qty||item.quantity||1
               const price=item.price||0
-              const amt=price*qty
+              const disc=Number(item.sellerDiscount||0)
+              const grossAmt=price*qty
+              const amt=Math.max(0,grossAmt-disc)
               const name=item.title||item.name||item.productName||"Product"
               return (
                 <tr key={i} style={{background:i%2===0?"#fff":tc?`${paperBg}cc`:"#f8fafc",borderBottom:`1px solid ${border}`}}>
@@ -329,25 +336,49 @@ function NormalInvoice({ order, settings, theme, invNo, meta }) {
                   <td style={{padding:"12px 14px"}}>
                     <div style={{fontWeight:700,fontSize:13,color:"#1e293b"}}>{name}</div>
                     {item.description&&<div style={{fontSize:10,color:"#94a3b8",marginTop:2}}>{item.description}</div>}
+                    {disc>0&&(
+                      <div style={{fontSize:10,color:"#15803d",fontWeight:700,marginTop:2}}>
+                        🏷️ Discount: −₹{fmt(disc)}
+                      </div>
+                    )}
                   </td>
                   <td style={{padding:"12px 14px",textAlign:"right",fontWeight:600,fontSize:13,color:"#475569"}}>{qty}</td>
                   <td style={{padding:"12px 14px",textAlign:"right",fontWeight:600,fontSize:13,color:"#475569"}}>₹{fmt(price)}</td>
-                  <td style={{padding:"12px 14px",textAlign:"right",fontWeight:800,fontSize:14,color:"#1e293b"}}>₹{fmt(amt)}</td>
+                  <td style={{padding:"12px 14px",textAlign:"right",fontWeight:800,fontSize:14,color:"#1e293b"}}>
+                    {disc>0 && <div style={{fontSize:10,color:"#94a3b8",textDecoration:"line-through",fontWeight:500}}>₹{fmt(grossAmt)}</div>}
+                    ₹{fmt(amt)}
+                  </td>
                 </tr>
               )
             })}
           </tbody>
         </table>
 
-        {/* Total */}
-        <div style={{display:"flex",justifyContent:"flex-end"}}>
+        {/* Total & Seller Discount / DRP Breakdown */}
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",flexWrap:"wrap",gap:12,marginTop:8}}>
+          {showDRPBox ? (
+            <div style={{background:"#ecfdf5",border:"1px solid #a7f3d0",borderRadius:10,padding:"10px 14px",fontSize:11,color:"#065f46",minWidth:240}}>
+              <div style={{fontWeight:800,fontSize:10,textTransform:"uppercase",letterSpacing:"0.06em",marginBottom:4}}>💵 Seller DRP Summary</div>
+              <div>Base DRP: <strong>₹{fmt(order.drpGrossTotal || (netDRP + discountTotal))}</strong></div>
+              {discountTotal>0 && <div style={{color:"#b45309"}}>Discount Cut: <strong>−₹{fmt(discountTotal)}</strong></div>}
+              <div style={{borderTop:"1px dashed #6ee7b7",marginTop:4,paddingTop:4,fontWeight:900,color:"#047857"}}>
+                Net DRP Credited: ₹{fmt(netDRP)}
+              </div>
+            </div>
+          ) : <div />}
+
           <div style={{minWidth:280}}>
-            {subtotal!==total&&(
-              <div style={{display:"flex",justifyContent:"space-between",padding:"9px 14px",fontSize:13,color:"#64748b",borderTop:`1px solid ${border}`}}>
+            {(subtotal!==total || discountTotal>0)&&(
+              <div style={{display:"flex",justifyContent:"space-between",padding:"8px 14px",fontSize:13,color:"#64748b",borderTop:`1px solid ${border}`}}>
                 <span>Subtotal</span><span style={{fontWeight:600}}>₹{fmt(subtotal)}</span>
               </div>
             )}
-            <div style={{display:"flex",justifyContent:"space-between",padding:"13px 16px",background:headerBg,borderRadius:"0 0 10px 10px",marginTop:subtotal===total?1:0}}>
+            {discountTotal>0&&(
+              <div style={{display:"flex",justifyContent:"space-between",padding:"6px 14px",fontSize:13,color:"#15803d",fontWeight:700}}>
+                <span>🏷️ Seller Discount</span><span>−₹{fmt(discountTotal)}</span>
+              </div>
+            )}
+            <div style={{display:"flex",justifyContent:"space-between",padding:"13px 16px",background:headerBg,borderRadius:"0 0 10px 10px",marginTop:(subtotal===total && discountTotal===0)?1:0}}>
               <span style={{color:"#fff",fontWeight:800,fontSize:15}}>Total Amount</span>
               <span style={{color:"#fff",fontWeight:900,fontSize:18}}>₹{fmt(total)}</span>
             </div>
@@ -415,9 +446,13 @@ function NormalInvoice({ order, settings, theme, invNo, meta }) {
 /* ══════════════════════════════════════
    THERMAL INVOICE
 ══════════════════════════════════════ */
-function ThermalInvoice({ order, settings, invNo, meta, thermalWidth }) {
+function ThermalInvoice({ order, settings, invNo, meta, thermalWidth, viewerRole }) {
   const items=order.items||[]
-  const total=order.total||items.reduce((s,i)=>s+(i.price||0)*(i.qty||i.quantity||1),0)
+  const subtotal=Number(order.subtotal || items.reduce((s,i)=>s+(i.price||0)*(i.qty||i.quantity||1),0))
+  const discountTotal=Number(order.discountTotal ?? items.reduce((s,i)=>s+Number(i.sellerDiscount||0),0))
+  const total=order.total ?? Math.max(0, subtotal - discountTotal)
+  const showDRPBox=["seller","super_ds","admin"].includes(viewerRole) && ((order.drpGrossTotal||0)>0 || discountTotal>0)
+  const netDRP=Number(order.drpNetTotal ?? Math.max(0,(order.drpGrossTotal||0)-discountTotal))
   const w=thermalWidth==="58"?200:280
   const showBehalf=settings?.showBehalfInfo!==false
   const divider=<div style={{borderTop:"1px dashed #000",margin:"6px 0"}}/>
@@ -469,7 +504,7 @@ function ThermalInvoice({ order, settings, invNo, meta, thermalWidth }) {
       {divider}
       <div style={{fontWeight:700,fontSize:9,textDecoration:"underline",marginBottom:4}}>ITEMS:</div>
       {items.map((item,i)=>{
-        const qty=item.qty||item.quantity||1,price=item.price||0,amt=price*qty
+        const qty=item.qty||item.quantity||1,price=item.price||0,disc=Number(item.sellerDiscount||0),amt=Math.max(0,price*qty-disc)
         const name=item.title||item.name||item.productName||"Product"
         return (
           <div key={i} style={{marginBottom:5,paddingBottom:5,borderBottom:"1px dotted #999"}}>
@@ -478,13 +513,31 @@ function ThermalInvoice({ order, settings, invNo, meta, thermalWidth }) {
               <span>Qty:{qty} x Rs.{price}</span>
               <span style={{fontWeight:700}}>Rs.{amt.toFixed(2)}</span>
             </div>
+            {disc>0&&<div style={{fontSize:8,paddingLeft:10,fontWeight:700}}>Disc: -Rs.{disc.toFixed(2)}</div>}
           </div>
         )
       })}
       {divider}
+      {discountTotal>0&&(
+        <>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:10}}>
+            <span>SUBTOTAL</span><span>Rs.{subtotal.toFixed(2)}</span>
+          </div>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:10,fontWeight:700}}>
+            <span>DISCOUNT</span><span>-Rs.{discountTotal.toFixed(2)}</span>
+          </div>
+        </>
+      )}
       <div style={{display:"flex",justifyContent:"space-between",fontWeight:900,fontSize:14}}>
         <span>TOTAL</span><span>Rs.{total.toFixed(2)}</span>
       </div>
+      {showDRPBox&&(
+        <div style={{marginTop:4,borderTop:"1px dashed #000",paddingTop:4,fontSize:9,fontWeight:700}}>
+          <div>DRP Base: Rs.{(order.drpGrossTotal||(netDRP+discountTotal)).toFixed(2)}</div>
+          {discountTotal>0&&<div>Disc Cut: -Rs.{discountTotal.toFixed(2)}</div>}
+          <div>Net DRP: Rs.{netDRP.toFixed(2)}</div>
+        </div>
+      )}
       {divider}
       {(settings?.customFields||[]).filter(f=>f.position==="bottom").map((f,i)=>(
         <div key={i} style={{fontSize:9,marginBottom:2}}><b>{f.label}:</b> {f.value}</div>
@@ -575,6 +628,8 @@ function ThemePicker({ selectedId, onSelect }) {
    MAIN MODAL
 ══════════════════════════════════════ */
 export default function InvoiceModal({ order: initialOrder, onClose, viewerRole }) {
+  const { user: authUser } = useAuth() || {}
+  const resolvedRole = viewerRole || authUser?.role
   const [order, setOrder] = useState(initialOrder)
   const [settings,setSettings]=useState(null)
   const [loading,setLoading]=useState(true)
@@ -844,9 +899,9 @@ export default function InvoiceModal({ order: initialOrder, onClose, viewerRole 
           ):(
             <div ref={printRef} id="invoice-print-area">
               {printMode==="normal"?(
-                <NormalInvoice order={order} settings={settings} theme={activeTheme} invNo={invNo} meta={meta}/>
+                <NormalInvoice order={order} settings={settings} theme={activeTheme} invNo={invNo} meta={meta} viewerRole={resolvedRole}/>
               ):(
-                <ThermalInvoice order={order} settings={settings} invNo={invNo} meta={meta} thermalWidth={thermalWidth}/>
+                <ThermalInvoice order={order} settings={settings} invNo={invNo} meta={meta} thermalWidth={thermalWidth} viewerRole={resolvedRole}/>
               )}
             </div>
           )}
