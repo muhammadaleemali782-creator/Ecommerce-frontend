@@ -7,20 +7,22 @@ import DraftBanner from "../components/DraftBanner"
 
 /* ── Role config ── */
 const RC = {
-  admin:       { bg:"#f5f3ff", border:"#7c3aed", dot:"#7c3aed", icon:"👑", label:"Admin",       darkBg:"#2e1065", darkText:"#c4b5fd" },
-  distributor: { bg:"#f0fdf4", border:"#16a34a", dot:"#16a34a", icon:"🏢", label:"Distributor", darkBg:"#052e16", darkText:"#86efac" },
-  seller:      { bg:"#eff6ff", border:"#3b82f6", dot:"#3b82f6", icon:"🛒", label:"Seller",      darkBg:"#172554", darkText:"#93c5fd" },
-  user:        { bg:"#f8fafc", border:"#94a3b8", dot:"#94a3b8", icon:"👤", label:"User",        darkBg:"#1e293b", darkText:"#cbd5e1" },
+  admin:       { bg:"#f5f3ff", border:"#7c3aed", dot:"#7c3aed", icon:"👑", label:"Admin",             darkBg:"#2e1065", darkText:"#c4b5fd" },
+  distributor: { bg:"#f0fdf4", border:"#16a34a", dot:"#16a34a", icon:"🏢", label:"Distributor",       darkBg:"#052e16", darkText:"#86efac" },
+  super_ds:    { bg:"#ecfeff", border:"#06b6d4", dot:"#06b6d4", icon:"⚡", label:"Super DS",          darkBg:"#083344", darkText:"#67e8f9" },
+  seller:      { bg:"#eff6ff", border:"#3b82f6", dot:"#3b82f6", icon:"🛒", label:"Direct Seller (DS)",darkBg:"#172554", darkText:"#93c5fd" },
+  user:        { bg:"#f8fafc", border:"#94a3b8", dot:"#94a3b8", icon:"👤", label:"User",              darkBg:"#1e293b", darkText:"#cbd5e1" },
 }
 const getRC = (role) => RC[role] || RC.user
-const RSORT = { distributor:0, seller:1, user:2, admin:3 }
+const RSORT = { distributor:0, super_ds:1, seller:2, user:3, admin:4 }
 
-/* ── What can each role create via referral ── */
+/* ── What can each role create via referral / request (respects Admin toggles) ── */
 const REF_ROLES = {
   admin:       ["distributor", "seller", "user"],
-  distributor: ["distributor", "seller"],
+  distributor: ["distributor", "seller", "user"],
+  super_ds:    ["seller", "user"],
   seller:      ["seller", "user"],
-  user:        ["user"],
+  user:        ["seller", "user"],
 }
 
 function LevelBadge({ level }) {
@@ -111,7 +113,7 @@ function NetworkPicker({ downline, selected, onSelect }) {
 }
 
 /* ── Main ── */
-export default function RaiseUserRequest() {
+export default function RaiseUserRequest({ setPage }) {
   const { user } = useAuth()
   const { isDark } = useTheme()
 
@@ -178,15 +180,21 @@ export default function RaiseUserRequest() {
   }
 
   // Network picker
-  const canUsePicker = user?.role === "distributor" || user?.role === "seller"
+  const canUsePicker = ["distributor", "super_ds", "seller"].includes(user?.role)
   const [showPicker, setShowPicker]   = useState(false)
   const [onBehalfOf, setOnBehalfOf]   = useState(null)
   const [downline, setDownline]       = useState([])
   const [downlineLoading, setDownlineLoading] = useState(false)
 
-  // Referral role selector
-  const refRoles = REF_ROLES[user?.role] || ["user"]
-  const [refRole, setRefRole] = useState(refRoles[0])
+  // Referral role selector (respects per-user permissions from Admin)
+  const filterByPerm = (roles) => roles.filter(r => {
+    if (user?.role === "admin") return true
+    if (r === "seller" && user?.canCreateDS === false) return false
+    if (r === "user" && user?.canCreateUsers === false) return false
+    return true
+  })
+  const refRoles = filterByPerm(REF_ROLES[user?.role] || ["seller", "user"])
+  const [refRole, setRefRole] = useState(refRoles[0] || "user")
 
   const fullEmail = emailDomain ? `${emailName.trim()}${emailDomain}` : freeEmail.trim()
   const isValidEmail = (val) => val ? /^[^\s@]+@[^\s@]+/.test(val.trim()) : false
@@ -237,23 +245,10 @@ export default function RaiseUserRequest() {
   }, [onBehalfOf, user])
 
   const allowedTypes = () => {
-    const myRole     = user?.role
-    const behalfRole = onBehalfOf?.role
+    const myRole = user?.role
     if (myRole === "admin") return ["distributor", "seller", "user"]
-    if (myRole === "distributor") {
-      if (!onBehalfOf)                  return ["distributor", "seller"]
-      if (behalfRole === "distributor") return ["distributor", "seller"]
-      if (behalfRole === "seller")      return ["seller", "user"]
-      if (behalfRole === "user")        return ["user"]
-      return ["distributor", "seller"]
-    }
-    if (myRole === "seller") {
-      if (!onBehalfOf)                  return ["seller", "user"]
-      if (behalfRole === "seller")      return ["seller", "user"]
-      if (behalfRole === "user")        return ["user"]
-      return ["seller", "user"]
-    }
-    return ["user"]
+    if (myRole === "distributor") return filterByPerm(["distributor", "seller", "user"])
+    return filterByPerm(["seller", "user"])
   }
 
   useEffect(() => {

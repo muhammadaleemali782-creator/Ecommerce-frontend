@@ -32,7 +32,22 @@ export default function AdminProductList({ setPage }) {
   const [editCategory, setEditCategory] = useState("")
   const [editDescription, setEditDescription] = useState("")
   const [editPpcReward, setEditPpcReward] = useState("1")
+  const [editDrpType, setEditDrpType] = useState("")
+  const [editDrpValue, setEditDrpValue] = useState("")
   const [editImageFile, setEditImageFile] = useState(null)
+
+  /* ================= VENDOR SUBMISSIONS REVIEW ================= */
+  const [vendorProducts, setVendorProducts] = useState([])
+  const [reviewItem, setReviewItem] = useState(null)
+  const [rvPrice, setRvPrice] = useState("")
+  const [rvMrp, setRvMrp] = useState("")
+  const [rvBadge, setRvBadge] = useState("")
+  const [rvPpc, setRvPpc] = useState("1")
+  const [rvDrpType, setRvDrpType] = useState("")
+  const [rvDrpValue, setRvDrpValue] = useState("")
+  const [rvNote, setRvNote] = useState("")
+  const [rvAssignAll, setRvAssignAll] = useState(true)
+  const [rvSaving, setRvSaving] = useState(false)
   const [editImageUrl, setEditImageUrl] = useState("")
   const [editImagePreview, setEditImagePreview] = useState("")
   const [editSaving, setEditSaving] = useState(false)
@@ -49,6 +64,8 @@ export default function AdminProductList({ setPage }) {
     setEditCategory(p.category || "")
     setEditDescription(p.description || "")
     setEditPpcReward(p.ppcReward !== undefined ? p.ppcReward : "1")
+    setEditDrpType(p.drpType || "")
+    setEditDrpValue(p.drpValue !== undefined && p.drpValue !== null ? String(p.drpValue) : "")
     setEditImageFile(null)
     setEditImageUrl(p.image || p.img || "")
     setEditImagePreview(resolveImg(p.image || p.img || ""))
@@ -102,6 +119,8 @@ export default function AdminProductList({ setPage }) {
       formData.append("category", editCategory.trim())
       formData.append("description", editDescription.trim())
       formData.append("ppcReward", editPpcReward)
+      formData.append("drpType", editDrpType)
+      formData.append("drpValue", editDrpValue)
 
       if (editImageFile) {
         formData.append("image", editImageFile)
@@ -226,9 +245,68 @@ export default function AdminProductList({ setPage }) {
     }
   }
 
+  const loadVendorProducts = async () => {
+    try {
+      const token = localStorage.getItem("token")
+      if (!token) return
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/admin/products`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (res.ok) {
+        const data = await res.json()
+        setVendorProducts(data.products || [])
+      }
+    } catch (e) { console.error("Vendor load err:", e) }
+  }
+
+  const openVendorReview = (vp) => {
+    setReviewItem(vp)
+    setRvPrice(String(vp.price ?? vp.vendorBasePrice ?? ""))
+    setRvMrp(vp.mrp ? String(vp.mrp) : "")
+    setRvBadge(vp.discountBadge || "")
+    setRvPpc(String(vp.ppcReward ?? 1))
+    setRvDrpType(vp.drpType || "")
+    setRvDrpValue(vp.drpValue != null ? String(vp.drpValue) : "")
+    setRvNote(vp.vendorNote || "")
+    setRvAssignAll(true)
+  }
+
+  const submitVendorReview = async (action) => {
+    if (!reviewItem) return
+    setRvSaving(true)
+    try {
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/admin/review/${reviewItem._id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          action,
+          price: rvPrice,
+          mrp: rvMrp,
+          discountBadge: rvBadge,
+          ppcReward: rvPpc,
+          drpType: rvDrpType,
+          drpValue: rvDrpValue,
+          vendorNote: rvNote,
+          assignAllUsers: rvAssignAll,
+        })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Review failed")
+      alert(data.message || "Done!")
+      setReviewItem(null)
+      await Promise.all([loadProducts(), loadVendorProducts()])
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setRvSaving(false)
+    }
+  }
+
   useEffect(() => {
     loadProducts()
     loadUsers()
+    loadVendorProducts()
   }, [])
 
   /* ================= DELETE EVERYWHERE ================= */
@@ -405,6 +483,130 @@ export default function AdminProductList({ setPage }) {
           )}
         </div>
       </div>
+
+      {/* ── VENDOR PRODUCT SUBMISSIONS (REVIEW & MARKUP) ── */}
+      {vendorProducts.length > 0 && (
+        <div className={`p-5 rounded-3xl border space-y-4 ${
+          isDark ? "bg-amber-500/[0.04] border-amber-500/25" : "bg-amber-50/70 border-amber-200"
+        }`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm sm:text-base font-black">
+                🛍️ Vendor Product Review Queue ({vendorProducts.filter(v => v.vendorStatus === "pending_review").length} Pending / {vendorProducts.length} Total)
+              </h2>
+              <p className={`text-xs ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                Vendor base price par apna margin/store selling price set karke website par live karein.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            {vendorProducts.map(vp => (
+              <div key={vp._id} className={`p-3.5 rounded-2xl border flex gap-3 ${
+                isDark ? "bg-[#111713] border-white/10" : "bg-white border-stone-200"
+              }`}>
+                {vp.image ? (
+                  <img src={resolveImg(vp.image)} alt={vp.title} className="w-16 h-16 rounded-xl object-cover shrink-0" />
+                ) : (
+                  <div className="w-16 h-16 rounded-xl bg-white/10 flex items-center justify-center shrink-0">📦</div>
+                )}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <div className="flex items-start justify-between gap-1">
+                    <div className="text-xs font-black truncate">{vp.title}</div>
+                    <span className={`px-1.5 py-0.5 rounded text-[9px] font-black uppercase shrink-0 ${
+                      vp.vendorStatus === "pending_review"
+                        ? (isDark ? "bg-amber-500/20 text-amber-400" : "bg-amber-100 text-amber-800")
+                        : vp.vendorStatus === "approved"
+                          ? (isDark ? "bg-emerald-500/20 text-emerald-400" : "bg-emerald-100 text-emerald-800")
+                          : (isDark ? "bg-rose-500/20 text-rose-400" : "bg-rose-100 text-rose-700")
+                    }`}>
+                      {vp.vendorStatus === "pending_review" ? "Pending" : vp.vendorStatus}
+                    </span>
+                  </div>
+                  <div className={`text-[11px] font-mono ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                    Vendor: {vp.vendorId?.fullName || vp.vendorId?.name || "Vendor"} ({vp.vendorId?.name})
+                  </div>
+                  <div className="text-[11px] font-mono">
+                    Base: <strong className={isDark ? "text-emerald-400" : "text-emerald-700"}>₹{vp.vendorBasePrice ?? vp.price}</strong> · Store: <strong>₹{vp.price}</strong>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => openVendorReview(vp)}
+                    className="mt-1 px-3 py-1 rounded-lg bg-amber-500 text-black text-[10px] font-black cursor-pointer hover:brightness-110"
+                  >
+                    ⚖️ Review / Set Price & Publish
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Vendor Review Modal */}
+      {reviewItem && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className={`w-full max-w-lg rounded-3xl border p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto ${
+            isDark ? "bg-[#111713] border-white/15 text-white" : "bg-white border-stone-200 text-stone-900"
+          }`}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black">⚖️ Review Vendor Product: {reviewItem.title}</h3>
+              <button type="button" onClick={() => setReviewItem(null)} className={`cursor-pointer ${isDark ? "text-stone-400 hover:text-white" : "text-stone-500 hover:text-stone-900"}`}>✕</button>
+            </div>
+            <div className="text-xs font-mono p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+              Vendor Base Price (Fixed payout to vendor): <strong>₹{reviewItem.vendorBasePrice ?? reviewItem.price}</strong>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1">Final Store Price (₹) *</label>
+                <input type="number" value={rvPrice} onChange={e => setRvPrice(e.target.value)} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">MRP Strike Price (₹)</label>
+                <input type="number" value={rvMrp} onChange={e => setRvMrp(e.target.value)} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">PPC Reward</label>
+                <input type="number" value={rvPpc} onChange={e => setRvPpc(e.target.value)} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Discount Badge</label>
+                <input value={rvBadge} onChange={e => setRvBadge(e.target.value)} placeholder="e.g. 20% OFF" className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">DS DRP Type</label>
+                <select value={rvDrpType} onChange={e => setRvDrpType(e.target.value)} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`}>
+                  <option value="">Global Default</option>
+                  <option value="percent">% Percent</option>
+                  <option value="fixed">₹ Fixed</option>
+                </select>
+              </div>
+              <div>
+                <label className="block font-bold mb-1">DS DRP Value</label>
+                <input type="number" value={rvDrpValue} onChange={e => setRvDrpValue(e.target.value)} placeholder="blank = default" className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+              </div>
+            </div>
+            <div className="text-xs">
+              <label className="block font-bold mb-1">Admin Note to Vendor (optional / rejection reason)</label>
+              <input value={rvNote} onChange={e => setRvNote(e.target.value)} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+            </div>
+            <label className="flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input type="checkbox" checked={rvAssignAll} onChange={e => setRvAssignAll(e.target.checked)} />
+              <span>Auto-assign live product to all store users</span>
+            </label>
+            <div className="flex gap-3 pt-2">
+              <button type="button" disabled={rvSaving} onClick={() => submitVendorReview("approve")} className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-black font-black text-xs cursor-pointer">
+                ✅ Approve & Go Live
+              </button>
+              <button type="button" disabled={rvSaving} onClick={() => submitVendorReview("reject")} className={`flex-1 py-2.5 rounded-xl border font-black text-xs cursor-pointer ${
+                isDark ? "bg-rose-500/20 border-rose-500/40 text-rose-400" : "bg-rose-100 border-rose-300 text-rose-700"
+              }`}>
+                ❌ Reject Product
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── LOADING ── */}
       {loading && (
@@ -818,6 +1020,50 @@ export default function AdminProductList({ setPage }) {
                           isDark
                             ? "bg-black/40 border-white/10 text-white focus:border-amber-400"
                             : "bg-stone-50 border-stone-200 text-stone-900 focus:border-amber-500"
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  {/* DRP Commission Override */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className={`block text-[11px] font-mono font-bold uppercase tracking-wider mb-1 ${
+                        isDark ? "text-stone-300" : "text-stone-700"
+                      }`}>
+                        DS DRP Type
+                      </label>
+                      <select
+                        value={editDrpType}
+                        onChange={(e) => setEditDrpType(e.target.value)}
+                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none ${
+                          isDark
+                            ? "bg-black/40 border-white/10 text-white focus:border-emerald-400"
+                            : "bg-stone-50 border-stone-200 text-stone-900 focus:border-emerald-500"
+                        }`}
+                      >
+                        <option value="">Use Global Default</option>
+                        <option value="percent">% Percentage</option>
+                        <option value="fixed">₹ Fixed</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className={`block text-[11px] font-mono font-bold uppercase tracking-wider mb-1 ${
+                        isDark ? "text-stone-300" : "text-stone-700"
+                      }`}>
+                        DS DRP Value ({editDrpType === "fixed" ? "₹" : "%"})
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={editDrpValue}
+                        onChange={(e) => setEditDrpValue(e.target.value)}
+                        placeholder="Blank = global default"
+                        className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none ${
+                          isDark
+                            ? "bg-black/40 border-white/10 text-white focus:border-emerald-400"
+                            : "bg-stone-50 border-stone-200 text-stone-900 focus:border-emerald-500"
                         }`}
                       />
                     </div>

@@ -51,6 +51,10 @@ export default function AdminRequests() {
       const map = {}
       await Promise.all(
         requests.map(async (r) => {
+          if (r.type === "rank_upgrade" || r.type === "vendor_access") {
+            map[r._id] = false
+            return
+          }
           try {
             const res = await fetch(
               `${import.meta.env.VITE_API_URL}/check-email?email=${encodeURIComponent(r.email)}`
@@ -88,8 +92,12 @@ export default function AdminRequests() {
     loadProducts()
   }, [])
 
+  const [busyId, setBusyId] = useState(null)
+
   /* ================= APPROVE ================= */
   const approve = async (id) => {
+    if (busyId === id) return
+    setBusyId(id)
     const token = localStorage.getItem("token")
 
     try {
@@ -118,16 +126,26 @@ export default function AdminRequests() {
         return
       }
 
-      alert("User created ✅ Temp password: " + data.tempPassword)
+      if (data.upgraded) {
+        alert(`✅ Single-ID Rank Upgraded! ${data.user?.name} is now ${data.user?.role}`)
+      } else if (data.vendorApproved) {
+        alert(`🛍️ Vendor Panel Activated for ${data.user?.name}!`)
+      } else {
+        alert("User created ✅ Temp password: " + data.tempPassword)
+      }
       setRequests(prev => prev.filter(r => r._id !== id))
     } catch (err) {
       alert("Error approving request")
       console.error(err)
+    } finally {
+      setBusyId(null)
     }
   }
 
   /* ================= REJECT ================= */
   const reject = async (id) => {
+    if (busyId === id) return
+    setBusyId(id)
     const token = localStorage.getItem("token")
 
     try {
@@ -148,6 +166,8 @@ export default function AdminRequests() {
     } catch (err) {
       alert("Error rejecting request")
       console.error(err)
+    } finally {
+      setBusyId(null)
     }
   }
 
@@ -200,7 +220,13 @@ export default function AdminRequests() {
       {/* ── REQUEST CARDS ── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {requests.map(r => {
-          const roleLabel = getRoleLabel(r.type)
+          const isRankUpgrade = r.type === "rank_upgrade"
+          const isVendorReq = r.type === "vendor_access"
+          const roleLabel = isRankUpgrade
+            ? `🚀 RANK UPGRADE → ${getRoleLabel(r.targetRole)}`
+            : isVendorReq
+              ? "🛍️ VENDOR ACCESS REQUEST"
+              : getRoleLabel(r.type)
           const emailExists = emailExistsMap[r._id]
 
           return (
@@ -297,8 +323,36 @@ export default function AdminRequests() {
                   </div>
                 )}
 
-                {/* Product Override Selector */}
-                {products.length > 0 && (
+                {/* Rank Upgrade / Vendor Specific Details */}
+                {isRankUpgrade && (
+                  <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-1">
+                    <div className={`font-black ${isDark ? "text-emerald-400" : "text-emerald-800"}`}>
+                      Same ID Preserve Upgrade: <span className="font-mono">{r.requestedBy?.name}</span> ({getRoleLabel(r.requestedBy?.role)} → {getRoleLabel(r.targetRole)})
+                    </div>
+                    <div>
+                      Qualifying Single Order: <strong className={isDark ? "text-amber-400" : "text-amber-700"}>{r.qualifyingPPC || 0} PPC</strong>
+                      {r.qualifyingOrderId?.total ? ` (Order Total: ₹${r.qualifyingOrderId.total})` : ""}
+                      {r.isReUpgrade && (
+                        <span className={`ml-2 px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          isDark ? "bg-rose-500/20 text-rose-400" : "bg-rose-100 text-rose-700"
+                        }`}>
+                          Re-Upgrade
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {isVendorReq && (
+                  <div className="mt-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-xs space-y-1">
+                    <div className={`font-black ${isDark ? "text-amber-400" : "text-amber-800"}`}>
+                      Vendor Panel Activation Request by {r.requestedBy?.name}
+                    </div>
+                    {r.adminNote && <div className={isDark ? "text-stone-300" : "text-stone-700"}>Note: {r.adminNote}</div>}
+                  </div>
+                )}
+
+                {/* Product Override Selector (only for new account requests) */}
+                {!isRankUpgrade && !isVendorReq && products.length > 0 && (
                   <div className={`mt-3 p-2.5 rounded-xl border ${
                     isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
                   }`}>
@@ -362,21 +416,22 @@ export default function AdminRequests() {
               }`}>
                 <button
                   onClick={() => approve(r._id)}
-                  disabled={emailExists === true}
+                  disabled={emailExists === true || busyId === r._id}
                   className={`flex-1 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
-                    emailExists === true
+                    emailExists === true || busyId === r._id
                       ? "bg-stone-200 dark:bg-stone-800 text-stone-400 dark:text-stone-500 cursor-not-allowed border border-stone-300 dark:border-white/5"
                       : "bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm active:scale-95"
                   }`}
                 >
-                  Approve & Create Account
+                  {busyId === r._id ? "⏳ Processing..." : isRankUpgrade ? "✅ Approve Rank Upgrade" : isVendorReq ? "✅ Activate Vendor Access" : "Approve & Create Account"}
                 </button>
 
                 <button
                   onClick={() => reject(r._id)}
-                  className="py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-600 dark:text-red-300 border border-red-500/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-95"
+                  disabled={busyId === r._id}
+                  className="py-2.5 px-4 rounded-xl bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-600 dark:text-red-300 border border-red-500/30 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer active:scale-95"
                 >
-                  Reject
+                  {busyId === r._id ? "..." : "Reject"}
                 </button>
               </div>
 

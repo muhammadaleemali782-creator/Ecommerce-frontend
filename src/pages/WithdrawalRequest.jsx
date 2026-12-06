@@ -291,12 +291,20 @@ export default function WithdrawalRequest() {
     }
   }
 
+  const CASH_WALLETS = ["royaltyWallet", "drpWallet", "vendorWallet"]
+  const isCashKey = (k) => CASH_WALLETS.includes(k)
+
   const getWithdrawableWallets = () => {
     if (!walletData?.wallets) return []
     const dbFieldMap = {
       sellerWallet:      walletData.role === "distributor" ? "sellerWallet" : "sellerWalletAsSeller",
+      sellerWalletAsSeller: "sellerWalletAsSeller",
+      distBalanceWallet: "sellerWallet",
       distributorWallet: "distributorWallet",
       userWallet:        "userWalletAsSeller",
+      drpWallet:         "drpWallet",
+      vendorWallet:      "vendorWallet",
+      royaltyWallet:     "royaltyWallet",
     }
     return Object.entries(walletData.wallets)
       .filter(([_, w]) => w.withdrawable && ((w.ppcCount || 0) > 0 || (w.rupeeBalance || 0) > 0))
@@ -315,10 +323,13 @@ export default function WithdrawalRequest() {
   const currentRate     = walletData?.currentPPCRate || 0
 
   const walletLabel = (key) => {
-    if (key === "sellerWallet" || key === "sellerWalletAsSeller") return "Direct Seller Wallet"
-    if (key === "userWallet"   || key === "userWalletAsSeller")   return "User Wallet"
+    if (key === "sellerWallet" || key === "sellerWalletAsSeller") return "Team / Seller PPC Wallet"
+    if (key === "userWallet"   || key === "userWalletAsSeller")   return "Direct PPC Wallet"
+    if (key === "distBalanceWallet")                               return "Prior Distributor PPC Balance"
     if (key === "distributorWallet")                               return "Distributor Wallet"
-    if (key === "royaltyWallet")                                   return "Royalty Cash Wallet"
+    if (key === "royaltyWallet")                                   return "Royalty & Salary Cash Wallet"
+    if (key === "drpWallet")                                       return "DRP Cash Wallet (DS)"
+    if (key === "vendorWallet")                                    return "Vendor Product Cash Wallet"
     return key
   }
 
@@ -465,7 +476,7 @@ export default function WithdrawalRequest() {
               <div
                 key={w.key}
                 className={`p-5 text-center ${
-                  w.key === "royaltyWallet"
+                  isCashKey(w.key)
                     ? (isDark ? "bg-amber-500/10" : "bg-amber-50/80")
                     : (isDark ? "bg-emerald-500/5" : "bg-emerald-50/60")
                 } ${idx < withdrawableWallets.length - 1 ? (isDark ? "border-r border-white/[0.06]" : "border-r border-stone-100") : ""}`}
@@ -474,18 +485,18 @@ export default function WithdrawalRequest() {
                   {walletLabel(w.key)} ✅
                 </p>
                 <p className={`text-2xl sm:text-3xl font-black ${
-                  w.key === "royaltyWallet" ? "text-amber-400" : "text-emerald-500"
+                  isCashKey(w.key) ? "text-amber-400" : "text-emerald-500"
                 }`}>
-                  {w.key === "royaltyWallet" ? (
+                  {isCashKey(w.key) ? (
                     <>₹{(w.rupeeBalance || 0).toLocaleString("en-IN")}</>
                   ) : (
                     <>{w.ppcCount || 0} <span className="text-sm font-semibold">PPC</span></>
                   )}
                 </p>
                 <p className={`text-[11px] font-medium mt-1 ${
-                  w.key === "royaltyWallet" ? "text-amber-400" : "text-emerald-500/80"
+                  isCashKey(w.key) ? "text-amber-400" : "text-emerald-500/80"
                 }`}>
-                  {w.key === "royaltyWallet" ? "🏢 Company ki taraf se mila direct cash" : "Withdraw kar sakte ho"}
+                  {isCashKey(w.key) ? "💵 Direct Cash ₹ Payout" : "Withdraw kar sakte ho"}
                 </p>
               </div>
             ))}
@@ -680,7 +691,7 @@ export default function WithdrawalRequest() {
                 <option value="">-- Choose Wallet --</option>
                 {withdrawableWallets.map(w => (
                   <option key={w.key} value={w.key}>
-                    {w.key === "royaltyWallet"
+                    {isCashKey(w.key)
                       ? `${walletLabel(w.key)} — ₹${(w.rupeeBalance || 0).toLocaleString("en-IN")} (Direct Cash)`
                       : `${walletLabel(w.key)} — ₹${(w.estimatedValue || 0).toFixed(2)} (${w.ppcCount} PPC)`
                     }
@@ -691,7 +702,7 @@ export default function WithdrawalRequest() {
 
             <div>
               <label className="block text-xs font-bold mb-1 text-stone-400">
-                {formData.walletType === "royaltyWallet" ? "Amount (₹ Rupees) *" : "Amount (PPC) *"}
+                {isCashKey(formData.walletType) ? "Amount (₹ Rupees) *" : "Amount (PPC) *"}
               </label>
               <input
                 type="number"
@@ -701,7 +712,7 @@ export default function WithdrawalRequest() {
                 value={formData.amount}
                 onChange={e => setFormData({ ...formData, amount: e.target.value })}
                 placeholder={
-                  formData.walletType === "royaltyWallet"
+                  isCashKey(formData.walletType)
                     ? "Kitne Rupees withdraw karna hai (e.g. 1000)"
                     : "Kitne PPC withdraw karna hai"
                 }
@@ -712,7 +723,7 @@ export default function WithdrawalRequest() {
                 }`}
               />
               {formData.amount && (
-                formData.walletType === "royaltyWallet" ? (
+                isCashKey(formData.walletType) ? (
                   <p className="text-[11px] text-amber-400 font-bold mt-1">
                     Direct Payout: ₹{Number(formData.amount).toLocaleString("en-IN")}
                   </p>

@@ -1,5 +1,6 @@
 import React, { useState } from "react"
 import { useAuth } from "../context/AuthContext"
+import { useTheme } from "../context/ThemeContext"
 
 const IMAGES = {
   ayurvedCare: "https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&w=1000&q=80",
@@ -14,6 +15,7 @@ const IMAGES = {
 
 export default function Services({ setPage }) {
   const { loggedIn } = useAuth() || {};
+  const { isDark } = useTheme();
   const [selectedPillar, setSelectedPillar] = useState("all");
   const [bookingModal, setBookingModal] = useState(null);
   const [bookingSuccess, setBookingSuccess] = useState(false);
@@ -186,23 +188,31 @@ export default function Services({ setPage }) {
     }, 2500);
   };
 
+  const panelCls = isDark
+    ? "bg-[#111914]/90 border-emerald-500/25 text-stone-100"
+    : "bg-white border-emerald-200 text-stone-900 shadow-md";
+
   return (
     <div className="space-y-12 pb-20 animate-fade">
       {/* ═══════════════════════════════════════════
           HERO BANNER
       ═══════════════════════════════════════════ */}
-      <section className="relative rounded-[2.5rem] overflow-hidden p-8 md:p-14 emerald-glass-panel border border-emerald-500/30 text-center shadow-2xl">
+      <section className={`relative rounded-[2.5rem] overflow-hidden p-8 md:p-14 border text-center shadow-2xl ${panelCls}`}>
         <div className="max-w-3xl mx-auto space-y-4">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/90 border border-blue-400/50 text-[11px] font-black text-amber-300 uppercase tracking-widest">
+          <div className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-[11px] font-black uppercase tracking-widest ${
+            isDark
+              ? "bg-emerald-950/90 border-emerald-500/40 text-amber-300"
+              : "bg-emerald-50 border-emerald-300 text-emerald-800"
+          }`}>
             <span>✨</span>
             <span>CONCIERGE ECOSYSTEM SERVICES</span>
           </div>
 
-          <h1 className="font-serif text-3xl sm:text-5xl font-extrabold text-white tracking-tight">
-            Tailored Excellence Across All <span className="luxury-gold-gradient-text">4 Portals</span>
+          <h1 className={`font-serif text-3xl sm:text-5xl font-extrabold tracking-tight ${isDark ? "text-white" : "text-stone-950"}`}>
+            Tailored Excellence Across All <span className={isDark ? "text-amber-300" : "text-emerald-700"}>4 Portals</span>
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className={`text-sm sm:text-base max-w-2xl mx-auto leading-relaxed ${isDark ? "text-slate-300" : "text-stone-600"}`}>
             From clinical Nadi Parikshan pulse reading to 72-biomarker RogSetu health checks, certified pharmacology masterclasses, and Swiss-grade banking vaults.
           </p>
         </div>
@@ -222,10 +232,12 @@ export default function Services({ setPage }) {
           <button
             key={tab.id}
             onClick={() => setSelectedPillar(tab.id)}
-            className={"px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 " + (
+            className={"px-5 py-3 rounded-2xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer " + (
               selectedPillar === tab.id
-                ? "bg-blue-500 text-slate-950 font-black shadow-lg scale-105 border-2 border-amber-300"
-                : "emerald-glass-panel text-slate-300 hover:text-white hover:bg-emerald-950/70"
+                ? "bg-emerald-600 text-white font-black shadow-lg scale-105 border-2 border-amber-400"
+                : isDark
+                  ? "bg-[#111914]/90 border border-white/10 text-slate-300 hover:text-white hover:bg-emerald-950/70"
+                  : "bg-white border border-stone-200 text-stone-700 hover:text-stone-950 hover:bg-stone-100 shadow-xs"
             )}
           >
             <span>{tab.icon}</span>
@@ -241,7 +253,7 @@ export default function Services({ setPage }) {
         {filteredServices.map(srv => (
           <div
             key={srv.id}
-            className="emerald-glass-panel rounded-3xl p-6 sm:p-8 flex flex-col justify-between border border-emerald-500/20 hover:border-blue-400/50 transition-all duration-300 shadow-xl group overflow-hidden"
+            className={`rounded-3xl p-6 sm:p-8 flex flex-col justify-between border hover:border-emerald-400/60 transition-all duration-300 shadow-xl group overflow-hidden ${panelCls}`}
           >
             <div>
               {/* Image & Tag */}
@@ -252,25 +264,27 @@ export default function Services({ setPage }) {
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#031911] via-transparent to-transparent opacity-80" />
-                <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-black bg-blue-500 text-slate-950 uppercase tracking-wider shadow">
+                <span className="absolute top-3 left-3 px-3 py-1 rounded-full text-[10px] font-black bg-emerald-600 text-white uppercase tracking-wider shadow">
                   {srv.badge}
                 </span>
-                <span className="absolute bottom-3 right-3 px-3 py-1 rounded-xl text-xs font-black bg-[#021810]/90 text-amber-300 border border-blue-400/40">
+                <span className="absolute bottom-3 right-3 px-3 py-1 rounded-xl text-xs font-black bg-[#021810]/90 text-amber-300 border border-emerald-400/40">
                   {srv.price}
                 </span>
               </div>
 
-              <h3 className="font-serif text-2xl font-bold text-white group-hover:text-amber-300 transition-colors">
+              <h3 className={`font-serif text-2xl font-bold transition-colors ${
+                isDark ? "text-white group-hover:text-amber-300" : "text-stone-950 group-hover:text-emerald-700"
+              }`}>
                 {srv.title}
               </h3>
-              <p className="text-xs font-bold text-emerald-400 mt-1">{srv.subtitle}</p>
-              <p className="text-xs text-slate-300 leading-relaxed mt-2.5 font-medium">{srv.desc}</p>
+              <p className={`text-xs font-bold mt-1 ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>{srv.subtitle}</p>
+              <p className={`text-xs leading-relaxed mt-2.5 font-medium ${isDark ? "text-slate-300" : "text-stone-600"}`}>{srv.desc}</p>
 
               {/* Checklist */}
-              <div className="space-y-2 pt-4 mt-4 border-t border-emerald-900/60">
+              <div className={`space-y-2 pt-4 mt-4 border-t ${isDark ? "border-emerald-900/60" : "border-stone-200"}`}>
                 {srv.features.map((feat, idx) => (
-                  <div key={idx} className="flex items-center gap-2.5 text-xs text-slate-200">
-                    <span className="text-blue-400 font-bold">✓</span>
+                  <div key={idx} className={`flex items-center gap-2.5 text-xs ${isDark ? "text-slate-200" : "text-stone-700"}`}>
+                    <span className={`font-bold ${isDark ? "text-emerald-400" : "text-emerald-600"}`}>✓</span>
                     <span>{feat}</span>
                   </div>
                 ))}
@@ -278,13 +292,13 @@ export default function Services({ setPage }) {
             </div>
 
             {/* Action Bar */}
-            <div className="pt-6 mt-6 border-t border-emerald-900/60 flex items-center justify-between gap-4">
-              <div className="text-[11px] text-slate-400 font-medium">
+            <div className={`pt-6 mt-6 border-t flex items-center justify-between gap-4 ${isDark ? "border-emerald-900/60" : "border-stone-200"}`}>
+              <div className={`text-[11px] font-medium ${isDark ? "text-slate-400" : "text-stone-500"}`}>
                 ⏱ {srv.turnaround}
               </div>
               <button
                 onClick={() => setBookingModal(srv)}
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all"
+                className="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-all cursor-pointer"
               >
                 Book Concierge →
               </button>

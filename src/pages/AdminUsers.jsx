@@ -313,6 +313,42 @@ export default function AdminUsers() {
     }
   }
 
+  const toggleUserPermission = async (uid, patch) => {
+    try {
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/user-permissions/${uid}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch)
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Permission update failed")
+      setUsers(prev => prev.map(u => u._id === uid ? { ...u, ...patch } : u))
+      setSelectedUser(prev => (prev && prev._id === uid ? { ...prev, ...patch } : prev))
+    } catch (err) {
+      alert("❌ " + err.message)
+    }
+  }
+
+  const changeUserRank = async (uid, targetRole) => {
+    if (!window.confirm(`Kya aap is ID ka rank "${getRoleLabel(targetRole)}" par change karna chahte hain?`)) return
+    try {
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/rank/admin/set-role/${uid}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ targetRole })
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Rank change failed")
+      alert("✅ " + (data.message || "Rank updated!"))
+      setUsers(prev => prev.map(u => u._id === uid ? { ...u, role: targetRole } : u))
+      setSelectedUser(prev => (prev && prev._id === uid ? { ...prev, role: targetRole } : prev))
+    } catch (err) {
+      alert("❌ " + err.message)
+    }
+  }
+
   const activeUsers = useMemo(() => users.filter(u => !u.isDeleted), [users])
   const deletedUsers = useMemo(() => users.filter(u => u.isDeleted), [users])
 
@@ -412,7 +448,8 @@ export default function AdminUsers() {
           {[
             { key: "all", label: "All Roles" },
             { key: "distributor", label: "Distributors" },
-            { key: "seller", label: "Sellers" },
+            { key: "super_ds", label: "Super DS" },
+            { key: "seller", label: "DS (Sellers)" },
             { key: "user", label: "Customers" },
           ].map(r => (
             <button
@@ -502,15 +539,26 @@ export default function AdminUsers() {
                     </div>
                   </div>
 
-                  <span className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider shrink-0 border ${
-                    user.role === "distributor"
-                      ? "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30"
-                      : user.role === "seller"
-                      ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
-                      : "bg-blue-600/15 text-amber-600 dark:text-amber-300 border-blue-500/30"
-                  }`}>
-                    {roleLabel}
-                  </span>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <span className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider border ${
+                      user.role === "distributor"
+                        ? "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30"
+                        : user.role === "super_ds"
+                        ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30"
+                        : user.role === "seller"
+                        ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
+                        : "bg-blue-600/15 text-amber-600 dark:text-amber-300 border-blue-500/30"
+                    }`}>
+                      {roleLabel}
+                    </span>
+                    {user.isVendor && (
+                      <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black border ${
+                        isDark ? "bg-amber-500/20 text-amber-400 border-amber-500/30" : "bg-amber-100 text-amber-800 border-amber-300"
+                      }`}>
+                        🛍️ VENDOR
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {/* System ID Pill with Copy */}
@@ -727,6 +775,58 @@ export default function AdminUsers() {
               >
                 🔓 Unlock Security Lock
               </button>
+            )}
+
+            {/* Admin Controls: Vendor Access, Creation Blocks, Single-ID Rank */}
+            {selectedUser.role !== "admin" && !selectedUser.isDeleted && (
+              <div className={`mt-3 p-3.5 rounded-2xl border space-y-2.5 text-xs ${
+                isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
+              }`}>
+                <div className={`text-[10px] font-mono font-black uppercase ${isDark ? "text-amber-400" : "text-amber-700"}`}>
+                  🛡️ Admin Permissions & Single-ID Rank Control
+                </div>
+                <div className="grid grid-cols-1 gap-1.5 font-bold">
+                  <label className="flex items-center justify-between cursor-pointer py-1">
+                    <span>🛍️ Vendor Panel Access (Product Submission)</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedUser.isVendor)}
+                      onChange={e => toggleUserPermission(selectedUser._id, { isVendor: e.target.checked })}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between cursor-pointer py-1">
+                    <span>👤 Can Create Customers (Users)</span>
+                    <input
+                      type="checkbox"
+                      checked={selectedUser.canCreateUsers !== false}
+                      onChange={e => toggleUserPermission(selectedUser._id, { canCreateUsers: e.target.checked })}
+                    />
+                  </label>
+                  <label className="flex items-center justify-between cursor-pointer py-1">
+                    <span>🛒 Can Create Direct Sellers (DS)</span>
+                    <input
+                      type="checkbox"
+                      checked={selectedUser.canCreateDS !== false}
+                      onChange={e => toggleUserPermission(selectedUser._id, { canCreateDS: e.target.checked })}
+                    />
+                  </label>
+                </div>
+                <div className={`pt-2 border-t flex items-center justify-between gap-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
+                  <span className="font-bold text-[11px]">Rank (Same ID):</span>
+                  <select
+                    value={selectedUser.role}
+                    onChange={e => changeUserRank(selectedUser._id, e.target.value)}
+                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                      isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
+                    }`}
+                  >
+                    <option value="user">User (Customer)</option>
+                    <option value="seller">Direct Seller (DS)</option>
+                    <option value="super_ds">Super DS</option>
+                    <option value="distributor">Distributor</option>
+                  </select>
+                </div>
+              </div>
             )}
 
             <div className="flex gap-2 mt-4">

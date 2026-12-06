@@ -51,6 +51,7 @@ const PPCStatement           = lazy(() => import("./pages/PPCStatement"))
 const AdminRoyaltyManagement = lazy(() => import("./pages/AdminRoyaltyManagement"))
 const DistributorRoyalty     = lazy(() => import("./pages/DistributorRoyalty"))
 const TeamActivityRadar      = lazy(() => import("./pages/TeamActivityRadar"))
+const VendorPanel            = lazy(() => import("./pages/VendorPanel"))
 
 // ── Profile ──
 const MyProfile              = lazy(() => import("./pages/MyProfile"))
@@ -132,13 +133,8 @@ function AppContent() {
     }
   }, [page])
 
-  const [booting, setBooting] = useState(() => {
-    try {
-      return !sessionStorage.getItem("educa_booted")
-    } catch {
-      return false
-    }
-  })
+  // Wake backend silently in background so first paint renders at once instead of blocking UI
+  const [booting, setBooting] = useState(false)
   const [bootMsg, setBootMsg] = useState("")
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -244,14 +240,18 @@ function AppContent() {
           if (!loggedIn) return <Login setPage={setPage} />
           return <PPCWallet setPage={setPage} />
 
+        case "vendor-panel":
+          if (!loggedIn) return <Login setPage={setPage} />
+          return <VendorPanel setPage={setPage} />
+
         case "ppc-statement":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","seller","admin"].includes(role)) return <Home setPage={setPage} />
+          if (!["distributor","super_ds","seller","admin"].includes(role)) return <Home setPage={setPage} />
           return <PPCStatement setPage={setPage} />
 
         case "team-activity":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","seller","admin"].includes(role)) return <Home setPage={setPage} />
+          if (!["distributor","super_ds","seller","admin"].includes(role)) return <Home setPage={setPage} />
           return <TeamActivityRadar setPage={setPage} />
 
         case "distributor-royalty":
@@ -266,25 +266,25 @@ function AppContent() {
 
         case "withdrawal-request":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","seller"].includes(role))
-            return <div style={{padding:24,color:"#dc2626",fontWeight:700}}>🚫 Only Distributor and Seller can withdraw</div>
+          if (!["distributor","super_ds","seller"].includes(role) && !safeUser?.isVendor && !(safeUser?.vendorWallet > 0))
+            return <div style={{padding:24,color:"#dc2626",fontWeight:700}}>🚫 Unauthorized for Withdrawal</div>
           return <WithdrawalRequest />
 
         case "raise-request":
           if (!loggedIn) return <Login setPage={setPage} />
           if (role === "admin") return <div style={{padding:24,color:"#dc2626",fontWeight:700}}>🚫 Admin cannot raise requests</div>
-          return <RaiseRequest />
+          return <RaiseRequest setPage={setPage} />
 
         case "create-seller":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","seller"].includes(role))
+          if (!["distributor","super_ds","seller"].includes(role))
             return <div style={{padding:24,color:"#dc2626",fontWeight:700}}>🚫 Unauthorized</div>
           return <CreateSeller />
 
         // ── ORDER PAGES ──
         case "seller-orders":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["seller","user"].includes(role)) return <Home setPage={setPage} />
+          if (!["seller","super_ds","user"].includes(role)) return <Home setPage={setPage} />
           return <SellerOrders setPage={setPage} />
 
         case "distributor-orders":
@@ -295,7 +295,7 @@ function AppContent() {
         // ── DASHBOARD ──
         case "dashboard":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role === "seller" || role === "user") return <SellerDashboard setPage={setPage} />
+          if (role === "seller" || role === "super_ds" || role === "user") return <SellerDashboard setPage={setPage} />
           if (role === "distributor") return <DistributorDashboard setPage={setPage} />
           if (role === "admin") return <Admin setPage={setPage} />
           return <Home setPage={setPage} />
@@ -351,6 +351,7 @@ function AppContent() {
           if (role !== "admin") return <Unauth />
           return <AdminPPCSettings />
 
+        case "admin-reward-claims":
         case "admin-withdrawal-management":
           if (!loggedIn) return <Login setPage={setPage} />
           if (role !== "admin") return <Unauth />

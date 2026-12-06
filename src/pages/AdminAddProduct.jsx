@@ -221,6 +221,8 @@ export default function AdminAddProduct({ setPage }) {
   const [image, setImage] = useState(null)
   const [imagePreview, setImagePreview] = useState(draft.imagePreview || null)
   const [ppcReward, setPpcReward] = useState(draft.ppcReward || "1")
+  const [drpType, setDrpType] = useState(draft.drpType || "")
+  const [drpValue, setDrpValue] = useState(draft.drpValue || "")
   const [assignAllUsers, setAssignAllUsers] = useState(draft.assignAllUsers || false)
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState("")
@@ -376,6 +378,8 @@ export default function AdminAddProduct({ setPage }) {
       formData.append("category", category.trim())
       formData.append("description", description.trim())
       formData.append("ppcReward", ppcReward)
+      if (drpType) formData.append("drpType", drpType)
+      if (drpValue !== "") formData.append("drpValue", drpValue)
       formData.append("assignAllUsers", assignAllUsers)
       if (!assignAllUsers && selectedUserIds.length > 0) {
         formData.append("userIds", JSON.stringify(selectedUserIds))
@@ -400,7 +404,7 @@ export default function AdminAddProduct({ setPage }) {
         setMessage("✅ Product added successfully to catalog!")
         setProductName(""); setPrice(""); setMrp(""); setRating("4.9"); setReviews("85"); setDiscountBadge("")
         setCategory(""); setDescription("")
-        setPpcReward("1"); setImage(null); setImagePreview(null)
+        setPpcReward("1"); setDrpType(""); setDrpValue(""); setImage(null); setImagePreview(null)
         setAssignAllUsers(false); setSelectedUserIds([]); setSearchQuery("")
         if (typeof setPage === "function") {
           setTimeout(() => setPage("admin-products"), 1200)
@@ -577,8 +581,52 @@ export default function AdminAddProduct({ setPage }) {
                   }`}
                 />
                 <p className={`text-[10px] font-mono mt-1 ${isDark ? "text-stone-400" : "text-stone-500"}`}>
-                  💡 1 PPC = ₹40 (Seller reward on each order)
+                  💡 1 PPC = ₹40 (Super DS/Dist & Upgrade count)
                 </p>
+              </div>
+            </div>
+
+            {/* DRP Override (For Direct Sellers / DS) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className={`block text-[10.5px] font-mono font-bold uppercase tracking-wider mb-1.5 ${
+                  isDark ? "text-stone-300" : "text-stone-700"
+                }`}>
+                  DS DRP Commission Type <span className="text-[10px] opacity-70 font-normal">(optional override)</span>
+                </label>
+                <select
+                  value={drpType}
+                  onChange={e => setDrpType(e.target.value)}
+                  className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none border transition-all ${
+                    isDark
+                      ? "bg-black/40 border-white/10 text-white focus:border-emerald-400"
+                      : "bg-stone-50 border-stone-300 text-stone-900 focus:border-emerald-500"
+                  }`}
+                >
+                  <option value="">Use Global Default (PPC Settings)</option>
+                  <option value="percent">% Percentage of Selling Price</option>
+                  <option value="fixed">₹ Fixed Rupee per Unit</option>
+                </select>
+              </div>
+              <div>
+                <label className={`block text-[10.5px] font-mono font-bold uppercase tracking-wider mb-1.5 ${
+                  isDark ? "text-stone-300" : "text-stone-700"
+                }`}>
+                  DS DRP Value ({drpType === "fixed" ? "₹" : "%"}) <span className="text-[10px] opacity-70 font-normal">(blank = default)</span>
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={drpValue}
+                  onChange={e => setDrpValue(e.target.value)}
+                  placeholder="e.g. 10 (or leave empty)"
+                  className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none border transition-all ${
+                    isDark
+                      ? "bg-black/40 border-white/10 text-white focus:border-emerald-400"
+                      : "bg-stone-50 border-stone-300 text-stone-900 focus:border-emerald-500"
+                  }`}
+                />
               </div>
             </div>
 

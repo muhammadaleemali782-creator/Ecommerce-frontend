@@ -72,6 +72,7 @@ export default function Store({ setPage }) {
   const { products = [], productsLoading, addToCart, cart = [] } = useStore() || {}
   const { user, login, setAuthSession } = useAuth() || {}
   const canSeePPC = Boolean(user && user.role && user.role !== "user")
+  const isDS = user?.role === "seller"
 
   const [consultant, setConsultant] = useState(null)
   const [showAuthModal, setShowAuthModal] = useState(false)
@@ -148,12 +149,12 @@ export default function Store({ setPage }) {
 
   // Extract unique categories safely
   const categories = useMemo(() => {
-    const set = new Set()
+    const map = new Map()
     allProducts.forEach(p => {
       const c = (p.category || "").trim()
-      if (c) set.add(c)
+      if (c && !map.has(c.toLowerCase())) map.set(c.toLowerCase(), c)
     })
-    return ["all", ...Array.from(set)]
+    return ["all", ...Array.from(map.values())]
   }, [allProducts])
 
   // Compute product count per category for UX badge indicators
@@ -614,7 +615,7 @@ export default function Store({ setPage }) {
                   onClick={() => setCategory(cat)}
                   className={`px-3 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-150 cursor-pointer ${
                     isSelected
-                      ? "bg-blue-600 text-stone-950 font-black shadow-sm"
+                      ? "bg-blue-600 text-white font-black shadow-sm"
                       : isDark
                         ? "bg-white/[0.06] text-stone-300 hover:bg-white/10 border border-white/10"
                         : "bg-white text-stone-700 hover:bg-stone-100 border border-stone-200 shadow-xs"
@@ -815,8 +816,8 @@ export default function Store({ setPage }) {
                         />
 
                         {/* Top Badges */}
-                        <div className="absolute top-2 left-2 flex flex-col gap-1 items-start pointer-events-none">
-                          <span className="px-2 py-0.5 rounded-md bg-stone-950/90 text-[8.5px] sm:text-[9.5px] font-black text-white uppercase tracking-wider shadow-sm">
+                        <div className="absolute top-2 left-2 max-w-[calc(100%-3rem)] flex flex-col gap-1 items-start pointer-events-none">
+                          <span className="px-2 py-0.5 rounded-md bg-stone-950/90 text-[8.5px] sm:text-[9.5px] font-black text-white uppercase tracking-wider shadow-sm truncate max-w-full">
                             {tag}
                           </span>
                           {discountBadge && (
@@ -881,10 +882,17 @@ export default function Store({ setPage }) {
                               )}
                             </div>
                             {canSeePPC && (
-                              <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] sm:text-[11px] font-black tracking-wide flex items-center gap-1 shrink-0">
-                                <span>💎</span>
-                                <span>{product.ppcReward !== undefined ? product.ppcReward : 1} PPC</span>
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1 justify-end shrink-0">
+                                <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] sm:text-[11px] font-black tracking-wide flex items-center gap-1">
+                                  <span>💎</span>
+                                  <span>{product.ppcReward !== undefined ? product.ppcReward : 1} PPC</span>
+                                </span>
+                                {isDS && (
+                                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-black">
+                                    💵 DRP {product.drpValue != null ? (product.drpType === "fixed" ? `₹${product.drpValue}` : `${product.drpValue}%`) : "Auto"}
+                                  </span>
+                                )}
+                              </div>
                             )}
                           </div>
 

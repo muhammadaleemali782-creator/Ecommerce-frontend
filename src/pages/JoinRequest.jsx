@@ -12,6 +12,7 @@ export default function JoinRequest({ setPage }) {
   const rawRole = searchParams.get("createAs") || searchParams.get("role") || "seller"
 
   const [referrer, setReferrer] = useState(null)
+  const [allowedRoles, setAllowedRoles] = useState([])
   const [refLoading, setRefLoading] = useState(true)
   const [refError, setRefError] = useState("")
   const [lockedRole, setLockedRole] = useState(rawRole.toLowerCase())
@@ -107,9 +108,12 @@ export default function JoinRequest({ setPage }) {
           setRefError(refData.message || "Invalid ya inactive referral link.")
         } else {
           setReferrer(refData.referrer)
-          // Ensure locked role is one of allowed roles
-          if (refData.allowedRoles && !refData.allowedRoles.includes(lockedRole)) {
-            setLockedRole(refData.allowedRoles[0] || "seller")
+          const serverAllowed = Array.isArray(refData.allowedRoles) ? refData.allowedRoles : []
+          setAllowedRoles(serverAllowed)
+          if (serverAllowed.length === 0) {
+            setRefError("Is referral link dwara naya account banana abhi Admin ne band kiya hua hai.")
+          } else if (!serverAllowed.includes(lockedRole)) {
+            setLockedRole(serverAllowed[0])
           }
         }
       } catch (err) {
@@ -320,19 +324,49 @@ export default function JoinRequest({ setPage }) {
             </span>
           </div>
 
-          {/* Locked Role Notification */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 12, background: isDark ? "#1e293b" : "#f1f5f9", border: `1px solid ${isDark ? "#334155" : "#e2e8f0"}` }}>
-            <span style={{ fontSize: 15 }}>🔒</span>
-            <div style={{ fontSize: 12, color: card.text, flex: 1 }}>
-              Joining as: <b style={{ textTransform: "capitalize" }}>{roleBadgeColor.icon} {roleBadgeColor.label}</b>
-              <span style={{ display: "block", fontSize: 10, color: card.sub, marginTop: 1 }}>
-                Role invite link dwara set hai aur change nahi ho sakta
+          {/* Role Selection / Locked Notification */}
+          {allowedRoles.length > 1 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: "10px 12px", borderRadius: 12, background: isDark ? "#1e293b" : "#f1f5f9", border: `1px solid ${isDark ? "#334155" : "#e2e8f0"}` }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: card.sub }}>
+                Kis role me join karna chahte hain?
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {allowedRoles.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setLockedRole(r)}
+                    style={{
+                      flex: 1,
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      fontSize: 12,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      border: `1.5px solid ${lockedRole === r ? "#10b981" : (isDark ? "#334155" : "#cbd5e1")}`,
+                      background: lockedRole === r ? "rgba(16,185,129,0.18)" : "transparent",
+                      color: lockedRole === r ? "#10b981" : card.text,
+                    }}
+                  >
+                    {r === "seller" ? "🛒 Direct Seller (DS)" : r === "distributor" ? "🏢 Distributor" : "👤 Customer (User)"}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 12, background: isDark ? "#1e293b" : "#f1f5f9", border: `1px solid ${isDark ? "#334155" : "#e2e8f0"}` }}>
+              <span style={{ fontSize: 15 }}>🔒</span>
+              <div style={{ fontSize: 12, color: card.text, flex: 1 }}>
+                Joining as: <b style={{ textTransform: "capitalize" }}>{roleBadgeColor.icon} {roleBadgeColor.label}</b>
+                <span style={{ display: "block", fontSize: 10, color: card.sub, marginTop: 1 }}>
+                  Role invite link dwara set hai aur change nahi ho sakta
+                </span>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${roleBadgeColor.bg} ${roleBadgeColor.border} ${roleBadgeColor.text}`}>
+                LOCKED
               </span>
             </div>
-            <span className={`text-[10px] font-bold px-2 py-0.5 rounded border ${roleBadgeColor.bg} ${roleBadgeColor.border} ${roleBadgeColor.text}`}>
-              LOCKED
-            </span>
-          </div>
+          )}
         </div>
 
         {/* ── REGISTRATION FORM ── */}

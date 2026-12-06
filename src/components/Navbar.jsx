@@ -116,11 +116,12 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
         { label: "PPC WALLET", pg: "ppc-wallet" },
         { label: "RAISE REQUEST", pg: "raise-request" },
         { label: "WITHDRAWAL", pg: "withdrawal-request" },
+        ...(safeUser?.isVendor ? [{ label: "🛍️ VENDOR PANEL", pg: "vendor-panel" }] : []),
       ]
     },
-    seller: {
-      label: "DIRECT SELLER",
-      color: isDark ? "text-emerald-400" : "text-emerald-700",
+    super_ds: {
+      label: "SUPER DS",
+      color: isDark ? "text-cyan-400" : "text-cyan-700",
       links: [
         { label: "DASHBOARD", pg: "dashboard" },
         { label: "📜 PPC STATEMENT", pg: "ppc-statement" },
@@ -131,6 +132,23 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
         { label: "MY NETWORK", pg: "my-network" },
         { label: "RAISE REQUEST", pg: "raise-request" },
         { label: "WITHDRAWAL", pg: "withdrawal-request" },
+        ...(safeUser?.isVendor ? [{ label: "🛍️ VENDOR PANEL", pg: "vendor-panel" }] : []),
+      ]
+    },
+    seller: {
+      label: "DIRECT SELLER (DS)",
+      color: isDark ? "text-emerald-400" : "text-emerald-700",
+      links: [
+        { label: "DASHBOARD", pg: "dashboard" },
+        { label: "📜 DRP / STATEMENT", pg: "ppc-statement" },
+        { label: "📡 TEAM RADAR", pg: "team-activity" },
+        { label: "MY ORDERS", pg: "seller-orders" },
+        { label: "MY TEAM", pg: "my-users" },
+        { label: "DRP & RANK WALLET", pg: "ppc-wallet" },
+        { label: "MY NETWORK", pg: "my-network" },
+        { label: "RAISE REQUEST", pg: "raise-request" },
+        { label: "WITHDRAWAL", pg: "withdrawal-request" },
+        ...(safeUser?.isVendor ? [{ label: "🛍️ VENDOR PANEL", pg: "vendor-panel" }] : []),
       ]
     },
     user: {
@@ -138,7 +156,12 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
       color: isDark ? "text-violet-400" : "text-violet-700",
       links: [
         { label: "MY ORDERS", pg: "orders" },
+        { label: "RANK & UPGRADE", pg: "ppc-wallet" },
         { label: "RAISE REQUEST", pg: "raise-request" },
+        ...(safeUser?.isVendor ? [
+          { label: "🛍️ VENDOR PANEL", pg: "vendor-panel" },
+          { label: "WITHDRAWAL", pg: "withdrawal-request" },
+        ] : []),
       ]
     }
   }
@@ -164,6 +187,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
     if (label.includes("TEAM") || label.includes("USER")) return <Users size={18} strokeWidth={2} />
     if (label.includes("NETWORK")) return <Network size={18} strokeWidth={2} />
     if (label.includes("WALLET") || label.includes("WITHDRAWAL")) return <Wallet size={18} strokeWidth={2} />
+    if (label.includes("VENDOR")) return <ShoppingBag size={18} strokeWidth={2} />
     if (label.includes("PRODUCT")) return <Package size={18} strokeWidth={2} />
     if (label.includes("REQUEST") || label.includes("REQ")) return <FileText size={18} strokeWidth={2} />
     if (label.includes("SETTING") || label.includes("INVOICE") || label.includes("EMAIL")) return <Settings size={18} strokeWidth={2} />
@@ -271,21 +295,27 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   )
 
   // ── Role avatar color ──
+  const roleDisplayName = role === "super_ds" ? "SUPER DS" : role === "seller" ? "DIRECT SELLER (DS)" : role
+
   const avatarClass = role === "admin"
     ? "bg-blue-500/20 text-blue-500 border-blue-500/40"
     : role === "distributor"
       ? "bg-sky-400/20 text-sky-500 border-sky-500/40"
-      : role === "seller"
-        ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
-        : "bg-violet-400/20 text-violet-500 border-violet-500/40"
+      : role === "super_ds"
+        ? "bg-cyan-400/20 text-cyan-400 border-cyan-400/40"
+        : role === "seller"
+          ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
+          : "bg-violet-400/20 text-violet-500 border-violet-500/40"
 
   const roleTagClass = role === "admin"
     ? "bg-blue-600/15 text-amber-600 border-blue-500/30"
     : role === "distributor"
       ? "bg-sky-500/15 text-sky-600 border-sky-500/30"
-      : role === "seller"
-        ? "bg-emerald-500/15 text-emerald-600 border-emerald-500/30"
-        : "bg-violet-500/15 text-violet-600 border-violet-500/30"
+      : role === "super_ds"
+        ? "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
+        : role === "seller"
+          ? "bg-emerald-500/15 text-emerald-600 border-emerald-500/30"
+          : "bg-violet-500/15 text-violet-600 border-violet-500/30"
 
   return (
     <>
@@ -389,7 +419,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
             <>
               <button
                 onClick={() => go("my-profile")}
-                title={`${safeUser?.fullName || safeUser?.name || "User"} (${role === "seller" ? "Direct Seller" : role})`}
+                title={`${safeUser?.fullName || safeUser?.name || "User"} (${roleDisplayName})`}
                 className={`w-full flex items-center rounded-xl transition-all cursor-pointer border gap-2.5 p-2 ${
                   isDark ? "hover:bg-white/[0.07] border-white/[0.06]" : "hover:bg-stone-50 border-stone-200"
                 }`}
@@ -404,8 +434,9 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
                   <div className={`text-[8px] font-mono uppercase ${
                     role === "admin" ? "text-amber-500" :
                     role === "distributor" ? "text-sky-500" :
+                    role === "super_ds" ? "text-cyan-400" :
                     role === "seller" ? "text-emerald-500" : "text-violet-500"
-                  }`}>{role === "seller" ? "DIRECT SELLER" : role}</div>
+                  }`}>{roleDisplayName}</div>
                 </div>
               </button>
 
@@ -525,7 +556,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
                     {safeUser?.fullName || safeUser?.name || "User"}
                   </span>
                   <span className={`text-[8px] font-mono font-black uppercase px-1.5 py-0.5 rounded border shrink-0 ${roleTagClass}`}>
-                    {role === "seller" ? "DIRECT SELLER" : role}
+                    {roleDisplayName}
                   </span>
                 </div>
                 <div className={`text-[10px] font-mono font-semibold truncate max-w-[130px] mt-0.5 ${isDark ? "text-stone-400" : "text-stone-500"}`}>

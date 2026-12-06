@@ -525,7 +525,7 @@ export default function TeamActivityRadar({ setPage }) {
   const getPersonalizedWaMessage = (member, template, customText) => {
     const name = member.fullName || member.name || "Ji"
     const cat = member.category || "General Health"
-    const role = member.role === "distributor" ? "Distributor" : member.role === "seller" ? "Direct Seller" : "Customer"
+    const role = member.role === "distributor" ? "Distributor" : member.role === "super_ds" ? "Super DS" : member.role === "seller" ? "Direct Seller (DS)" : "Customer"
     const days = member.daysInactive !== null && member.daysInactive !== undefined ? `${member.daysInactive}` : "0"
 
     const myStoreLink = `${window.location.origin}/?storeRef=${encodeURIComponent(authUser?.name || "")}&page=store`
@@ -1036,6 +1036,7 @@ export default function TeamActivityRadar({ setPage }) {
                     <div className="flex items-center gap-3">
                       <div className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 border ${
                         member.role === "distributor" ? "bg-sky-500/20 text-sky-400 border-sky-500/40" :
+                        member.role === "super_ds" ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/40" :
                         member.role === "seller" ? "bg-emerald-500/20 text-emerald-400 border-emerald-500/40" :
                         "bg-violet-500/20 text-violet-400 border-violet-500/40"
                       }`}>
@@ -1055,10 +1056,11 @@ export default function TeamActivityRadar({ setPage }) {
                   <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] pt-1">
                     <span className={`px-2 py-0.5 rounded-lg font-bold font-mono text-[10px] uppercase border ${
                       member.role === "distributor" ? "bg-sky-500/15 text-sky-400 border-sky-500/30" :
+                      member.role === "super_ds" ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30" :
                       member.role === "seller" ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" :
                       "bg-violet-500/15 text-violet-400 border-violet-500/30"
                     }`}>
-                      {member.role === "distributor" ? "🏢 Distributor" : member.role === "seller" ? "🛒 Direct Seller" : "👤 User"}
+                      {member.role === "distributor" ? "🏢 Distributor" : member.role === "super_ds" ? "⚡ Super DS" : member.role === "seller" ? "🛒 Direct Seller (DS)" : "👤 User"}
                     </span>
 
                     <button

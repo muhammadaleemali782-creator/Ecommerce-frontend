@@ -239,13 +239,16 @@ export default function AdminWithdrawalManagement() {
       return
     }
     const name = req?.userId?.fullName || req?.userId?.name || "Partner"
+    const isCashReq = ["royaltyWallet", "drpWallet", "vendorWallet"].includes(req?.walletType)
     const amountPPC = req?.amount || 0
-    const rupeeVal = req?.ppcRateAtRequest > 0 
-      ? (req?.rupeeValueAtRequest?.toFixed(2) || (req?.amount * req?.ppcRateAtRequest * (req?.percentageAtRequest / 100)).toFixed(2))
-      : (ppcRate > 0 ? (req?.amount * ppcRate * 0.25).toFixed(2) : (req?.amount * 10).toFixed(2))
+    const rupeeVal = isCashReq
+      ? Number(req?.amount || 0).toFixed(2)
+      : (req?.ppcRateAtRequest > 0
+        ? (req?.rupeeValueAtRequest?.toFixed(2) || (req?.amount * req?.ppcRateAtRequest * (req?.percentageAtRequest / 100)).toFixed(2))
+        : (ppcRate > 0 ? (req?.amount * ppcRate * 0.25).toFixed(2) : (req?.amount * 10).toFixed(2)))
     const utr = utrOverride || req?.utrNumber || req?.transactionId || cardUtr[req?._id] || "N/A"
 
-    const message = `Namaste ${name} ji! 🙏\n\nAapka EDUCA-VEDA Withdrawal Request APPROVED ho gaya hai aur payment transfer kar diya gaya hai.\n\n💰 Amount: ₹${rupeeVal}\n🪙 PPC Withdrawn: ${amountPPC} PPC\n🏦 Payment Mode: ${req?.paymentMethod || "UPI / Bank"}\n📋 Account Details: ${req?.paymentDetails || "N/A"}\n🔢 Payment UTR / Ref No: ${utr}\n\nPayment aapke account me verify kar lein. Thank you for working with EDUCA-VEDA!`
+    const message = `Namaste ${name} ji! 🙏\n\nAapka EDUCA-VEDA Withdrawal Request APPROVED ho gaya hai aur payment transfer kar diya gaya hai.\n\n💰 Amount: ₹${rupeeVal}\n${isCashReq ? `💼 Wallet: ${getWalletLabel(req?.walletType)}` : `🪙 PPC Withdrawn: ${amountPPC} PPC`}\n🏦 Payment Mode: ${req?.paymentMethod || "UPI / Bank"}\n📋 Account Details: ${req?.paymentDetails || "N/A"}\n🔢 Payment UTR / Ref No: ${utr}\n\nPayment aapke account me verify kar lein. Thank you for working with EDUCA-VEDA!`
 
     const url = `https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(message)}`
     window.open(url, "_blank")
@@ -468,11 +471,14 @@ export default function AdminWithdrawalManagement() {
   }
   
   const getWalletLabel = (type) => {
-    if (type === "sellerWallet") return "Direct Seller Wallet"
-    if (type === "sellerWalletAsSeller") return "Direct Seller Wallet"
-    if (type === "userWalletAsSeller") return "User Wallet"
+    if (type === "sellerWallet") return "Direct Seller / Network Wallet"
+    if (type === "sellerWalletAsSeller") return "Team Super DS / Seller Wallet"
+    if (type === "userWalletAsSeller") return "Direct PPC Wallet"
     if (type === "distSellerWallet") return "Distributor's Direct Seller Wallet"
     if (type === "distributorWallet") return "Distributor Wallet"
+    if (type === "drpWallet") return "DRP Cash Wallet (DS)"
+    if (type === "vendorWallet") return "Vendor Cash Wallet"
+    if (type === "royaltyWallet") return "Royalty & Salary Cash Wallet"
     return type
   }
 

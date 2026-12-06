@@ -333,10 +333,16 @@ export default function PPCStatement({ setPage }) {
                       {row.order?._id ? `#${row.order._id.slice(-6)}` : "—"}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-500">
-                      {row.percentageShare}%
+                      {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
                     </td>
                     <td className="py-3 px-4 font-black text-blue-400 text-sm">
-                      +{row.ppcCount} PPC
+                      {row.commissionType === "drp" ? (
+                        <span className="text-emerald-400 text-xs uppercase">DRP Cash</span>
+                      ) : row.commissionType === "vendor" ? (
+                        <span className="text-amber-400 text-xs uppercase">Vendor Payout</span>
+                      ) : (
+                        <>+{row.ppcCount} PPC</>
+                      )}
                     </td>
                     <td className="py-3 px-4 text-right font-black text-emerald-500 text-sm">
                       ₹{row.rupeeValue.toLocaleString("en-IN")}
@@ -361,7 +367,9 @@ export default function PPCStatement({ setPage }) {
                     )}
                   </div>
                   <div className="text-right">
-                    <span className="font-black text-blue-500 text-base">+{row.ppcCount} PPC</span>
+                    <span className="font-black text-blue-500 text-base">
+                      {row.commissionType === "drp" ? "DRP ₹" : row.commissionType === "vendor" ? "Vendor ₹" : `+${row.ppcCount} PPC`}
+                    </span>
                     <div className="font-bold text-xs text-emerald-500">₹{row.rupeeValue.toLocaleString("en-IN")}</div>
                   </div>
                 </div>

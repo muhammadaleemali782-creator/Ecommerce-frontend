@@ -237,8 +237,18 @@ export function AuthProvider({ children }) {
      ⭐⭐⭐ NEW → AUTO CHECK EVERY 30 SEC
   ========================================================= */
   useEffect(() => {
-    const interval = setInterval(checkAuthStatus, 30000)
-    return () => clearInterval(interval)
+    const interval = setInterval(() => {
+      checkAuthStatus()
+      fetchFreshProfile()
+    }, 30000)
+    const onFocus = () => {
+      fetchFreshProfile()
+    }
+    window.addEventListener("focus", onFocus)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener("focus", onFocus)
+    }
   }, [])
 
   /* ================= UPDATE USER HELPER ================= */

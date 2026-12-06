@@ -7,6 +7,7 @@ import EducaLogo from "../components/EducaLogo"
 import InlineLoader from "../components/InlineLoader"
 import { PageSkeleton } from "../components/Skeleton"
 import CollapsibleTeamTree from "../components/CollapsibleTeamTree"
+import RankProgressCard from "../components/RankProgressCard"
 import { LineChart, AreaChart, Area, BarChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine, Cell } from "recharts"
 
 export default function SellerDashboard({ setPage }) {
@@ -255,6 +256,7 @@ export default function SellerDashboard({ setPage }) {
           {/* OVERVIEW */}
           {tab==="overview" && (
             <>
+              <RankProgressCard setPage={setPage} compact />
               {/* Order Status */}
               <div style={{
                 background: isDark ? "#111417" : "#fff",
@@ -575,7 +577,7 @@ export default function SellerDashboard({ setPage }) {
           {user.name && user.name !== user.fullName && (
             <div style={{opacity:0.9,fontSize:12,fontFamily:"monospace",marginTop:2}}>🆔 {user.name}</div>
           )}
-          <div style={{opacity:0.75,fontSize:12,marginTop:2,textTransform:"capitalize"}}>{user.role === "seller" ? "Direct Seller" : user.role}</div>
+          <div style={{opacity:0.75,fontSize:12,marginTop:2,textTransform:"capitalize"}}>{user.role === "super_ds" ? "Super DS" : user.role === "seller" ? "Direct Seller (DS)" : user.role}</div>
         </div>
 
         {/* Quick stats */}
@@ -624,6 +626,7 @@ export default function SellerDashboard({ setPage }) {
         {/* OVERVIEW */}
         {tab==="overview" && (
           <>
+          <RankProgressCard setPage={setPage} />
             <div style={{display:"grid",gridTemplateColumns:"repeat(3,1fr)",gap:16}}>
               {[
                 {label:"Pending",  v:pending,         bg:"#fffbeb",c:"#d97706"},

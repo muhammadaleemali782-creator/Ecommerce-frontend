@@ -15,7 +15,22 @@ export default function AdminPPCSettings() {
     userOrderDirectRate: "",
     userOrderDistributorRate: "",
     minimumWithdrawal: "",
+    salaryPayoutDay: 1,
+    drpDefaultType: "percent",
+    drpDefaultValue: 10,
+    dsUpgradeOrderPPC: 10,
+    superDsUpgradeOrderPPC: 100,
+    distributorUpgradeOrderPPC: 1000,
+    weeklyMaintainEnabled: true,
+    weeklyMaintainSuperDSPPC: 50,
+    weeklyMaintainDistributorPPC: 500,
+    reUpgradeSuperDSPPC: 150,
+    reUpgradeDistributorPPC: 1500,
+    allowAnyUserCreateUser: true,
+    allowAnyUserCreateDS: true,
+    vendorFeatureEnabled: true,
   })
+  const [weeklyCheckBusy, setWeeklyCheckBusy] = useState(false)
 
   // ✅ Dynamic Level Hierarchies
   const [distLevels, setDistLevels] = useState([
@@ -61,6 +76,19 @@ export default function AdminPPCSettings() {
           userOrderDistributorRate: data.userOrderDistributionRates?.distributor  ?? 50,
           minimumWithdrawal:        data.minimumWithdrawal || "",
           salaryPayoutDay:          data.salaryPayoutDay ?? 1,
+          drpDefaultType:           data.drpDefaultType || "percent",
+          drpDefaultValue:          data.drpDefaultValue ?? 10,
+          dsUpgradeOrderPPC:          data.rankRules?.dsUpgradeOrderPPC ?? 10,
+          superDsUpgradeOrderPPC:     data.rankRules?.superDsUpgradeOrderPPC ?? 100,
+          distributorUpgradeOrderPPC: data.rankRules?.distributorUpgradeOrderPPC ?? 1000,
+          weeklyMaintainEnabled:      data.rankRules?.weeklyMaintainEnabled !== false,
+          weeklyMaintainSuperDSPPC:   data.rankRules?.weeklyMaintainSuperDSPPC ?? 50,
+          weeklyMaintainDistributorPPC: data.rankRules?.weeklyMaintainDistributorPPC ?? 500,
+          reUpgradeSuperDSPPC:        data.rankRules?.reUpgradeSuperDSPPC ?? 150,
+          reUpgradeDistributorPPC:  data.rankRules?.reUpgradeDistributorPPC ?? 1500,
+          allowAnyUserCreateUser:     data.creationControls?.allowAnyUserCreateUser !== false,
+          allowAnyUserCreateDS:       data.creationControls?.allowAnyUserCreateDS !== false,
+          vendorFeatureEnabled:       data.creationControls?.vendorFeatureEnabled !== false,
         })
 
         // Parse distributor levels
@@ -184,6 +212,29 @@ export default function AdminPPCSettings() {
       setSalaryPayoutBusy(false)
     }
   }
+
+  const handleRunWeeklyCheck = async () => {
+    if (!window.confirm("Kya aap abhi sabhi Super DS aur Distributors ka weekly PPC check chalana chahte hain?")) return
+    try {
+      setWeeklyCheckBusy(true)
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings/run-weekly-check`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ force: true })
+      })
+      const data = await res.json()
+      if (res.ok && data.success) {
+        alert(`✅ Weekly Check Complete!\nChecked: ${data.checked}\nMaintained: ${data.maintained}\nDemoted: ${data.demoted}`)
+      } else {
+        alert(`❌ ${data.message || "Weekly check failed"}`)
+      }
+    } catch (e) {
+      alert(`Error: ${e.message}`)
+    } finally {
+      setWeeklyCheckBusy(false)
+    }
+  }
   
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -247,6 +298,23 @@ export default function AdminPPCSettings() {
           userWalletLevelRewards: Object.fromEntries(
             sellerLevels.filter(l => l.level > 0).map(l => [`level${l.level}`, l.reward || ""])
           ),
+          drpDefaultType: formData.drpDefaultType,
+          drpDefaultValue: Number(formData.drpDefaultValue) || 0,
+          rankRules: {
+            dsUpgradeOrderPPC: Number(formData.dsUpgradeOrderPPC) || 10,
+            superDsUpgradeOrderPPC: Number(formData.superDsUpgradeOrderPPC) || 100,
+            distributorUpgradeOrderPPC: Number(formData.distributorUpgradeOrderPPC) || 1000,
+            weeklyMaintainEnabled: Boolean(formData.weeklyMaintainEnabled),
+            weeklyMaintainSuperDSPPC: Number(formData.weeklyMaintainSuperDSPPC) || 50,
+            weeklyMaintainDistributorPPC: Number(formData.weeklyMaintainDistributorPPC) || 500,
+            reUpgradeSuperDSPPC: Number(formData.reUpgradeSuperDSPPC) || 150,
+            reUpgradeDistributorPPC: Number(formData.reUpgradeDistributorPPC) || 1500,
+          },
+          creationControls: {
+            allowAnyUserCreateUser: Boolean(formData.allowAnyUserCreateUser),
+            allowAnyUserCreateDS: Boolean(formData.allowAnyUserCreateDS),
+            vendorFeatureEnabled: Boolean(formData.vendorFeatureEnabled),
+          },
         })
       })
       
@@ -813,6 +881,92 @@ export default function AdminPPCSettings() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* DRP + SINGLE-ID RANK UPGRADE & WEEKLY MAINTENANCE RULES */}
+          <div className={`p-5 rounded-2xl border space-y-4 ${
+            isDark ? "bg-emerald-500/[0.04] border-emerald-500/20" : "bg-emerald-50/50 border-emerald-200"
+          }`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-black">💵 DS DRP & Single-ID Rank Rules</h3>
+                <p className={`text-[11px] ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                  DS earns DRP only; Super DS & Distributor earn PPC only. Weekly target miss par rank auto-demote hoti hai.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={weeklyCheckBusy}
+                onClick={handleRunWeeklyCheck}
+                className="px-3 py-1.5 rounded-xl bg-amber-500 text-black text-[11px] font-black cursor-pointer hover:brightness-110 disabled:opacity-50"
+              >
+                {weeklyCheckBusy ? "Checking..." : "⚡ Run Weekly Check Now"}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Global DS DRP Type</label>
+                <select
+                  value={formData.drpDefaultType}
+                  onChange={e => setFormData({ ...formData, drpDefaultType: e.target.value })}
+                  className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`}
+                >
+                  <option value="percent">% of Price</option>
+                  <option value="fixed">₹ Fixed per Unit</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Global DS DRP Value ({formData.drpDefaultType === "fixed" ? "₹" : "%"})</label>
+                <input type="number" min="0" step="0.01" value={formData.drpDefaultValue} onChange={e => setFormData({ ...formData, drpDefaultValue: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">User → DS Single Order PPC</label>
+                <input type="number" min="1" value={formData.dsUpgradeOrderPPC} onChange={e => setFormData({ ...formData, dsUpgradeOrderPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">DS → Super DS Order PPC</label>
+                <input type="number" min="1" value={formData.superDsUpgradeOrderPPC} onChange={e => setFormData({ ...formData, superDsUpgradeOrderPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Super DS → Dist Order PPC</label>
+                <input type="number" min="1" value={formData.distributorUpgradeOrderPPC} onChange={e => setFormData({ ...formData, distributorUpgradeOrderPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Weekly Keep Super DS (PPC)</label>
+                <input type="number" min="0" value={formData.weeklyMaintainSuperDSPPC} onChange={e => setFormData({ ...formData, weeklyMaintainSuperDSPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Weekly Keep Dist (PPC)</label>
+                <input type="number" min="0" value={formData.weeklyMaintainDistributorPPC} onChange={e => setFormData({ ...formData, weeklyMaintainDistributorPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Re-Upgrade Super DS / Dist PPC</label>
+                <div className="flex gap-1.5">
+                  <input type="number" min="1" value={formData.reUpgradeSuperDSPPC} onChange={e => setFormData({ ...formData, reUpgradeSuperDSPPC: e.target.value })} title="Re-upgrade Super DS PPC" className={`w-1/2 p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+                  <input type="number" min="1" value={formData.reUpgradeDistributorPPC} onChange={e => setFormData({ ...formData, reUpgradeDistributorPPC: e.target.value })} title="Re-upgrade Distributor PPC" className={`w-1/2 p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-2 border-t border-white/[0.06] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs font-bold">
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={formData.weeklyMaintainEnabled} onChange={e => setFormData({ ...formData, weeklyMaintainEnabled: e.target.checked })} />
+                <span>Enable Auto Weekly Downgrade</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={formData.allowAnyUserCreateUser} onChange={e => setFormData({ ...formData, allowAnyUserCreateUser: e.target.checked })} />
+                <span>Allow Members to Create Users</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={formData.allowAnyUserCreateDS} onChange={e => setFormData({ ...formData, allowAnyUserCreateDS: e.target.checked })} />
+                <span>Allow Members to Create DS</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" checked={formData.vendorFeatureEnabled} onChange={e => setFormData({ ...formData, vendorFeatureEnabled: e.target.checked })} />
+                <span>Enable Vendor Portal System</span>
+              </label>
             </div>
           </div>
 

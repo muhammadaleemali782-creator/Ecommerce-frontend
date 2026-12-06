@@ -130,7 +130,7 @@ export default function DistributorRoyalty({ setPage }) {
         </div>
 
         <button
-          onClick={() => setPage && setPage("withdrawal")}
+          onClick={() => setPage && setPage("withdrawal-request")}
           className="px-6 py-3.5 rounded-2xl text-xs sm:text-sm font-black bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950 shadow-xl shadow-amber-500/25 hover:scale-105 active:scale-95 transition-all shrink-0 flex items-center justify-center gap-2 cursor-pointer select-none"
         >
           <span>💸</span>

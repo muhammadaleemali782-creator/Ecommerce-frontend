@@ -356,3 +356,10 @@ header, .sticky {
 [class*="overflow"] {
   -webkit-overflow-scrolling: touch;
 }
+
+/* ── Global Double-Click Mutation Lock Visual ── */
+button[data-mutating="1"], [data-mutating="1"] {
+  opacity: 0.72 !important;
+  cursor: wait !important;
+  pointer-events: none !important;
+}

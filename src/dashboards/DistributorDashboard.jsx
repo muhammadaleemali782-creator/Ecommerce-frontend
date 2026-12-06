@@ -6,6 +6,7 @@ import InlineLoader from "../components/InlineLoader"
 import EducaLogo from "../components/EducaLogo"
 import { PageSkeleton } from "../components/Skeleton"
 import CollapsibleTeamTree from "../components/CollapsibleTeamTree"
+import RankProgressCard from "../components/RankProgressCard"
 import {
   AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid
 } from "recharts"
@@ -286,6 +287,7 @@ export default function DistributorDashboard({ setPage }) {
           {/* 1. OVERVIEW TAB */}
           {tab === "overview" && (
             <>
+              <RankProgressCard setPage={setPage} compact />
               {/* Network breakdown counters */}
               <div className="grid grid-cols-3 gap-2">
                 {[
@@ -734,6 +736,7 @@ export default function DistributorDashboard({ setPage }) {
         {/* 1. OVERVIEW */}
         {tab === "overview" && (
           <>
+            <RankProgressCard setPage={setPage} />
             {/* 3 Large Stat Cards */}
             <div className="grid grid-cols-3 gap-4">
               {[

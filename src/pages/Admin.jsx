@@ -139,7 +139,7 @@ export default function Admin({ setPage }) {
       category: "Finance & Monetization",
       items: [
         {
-          id: "admin-ppc",
+          id: "admin-ppc-settings",
           title: "PPC & Commission Controls",
           desc: "Set per-click wallet rates, distributor coin margins & rewards",
           icon: "💰",
@@ -147,7 +147,7 @@ export default function Admin({ setPage }) {
           accent: isDark ? "from-yellow-500/20 to-transparent text-yellow-300 border-yellow-500/30" : "from-yellow-500/10 to-yellow-500/5 text-yellow-800 border-yellow-300",
         },
         {
-          id: "admin-withdrawals",
+          id: "admin-withdrawal-management",
           title: "Payout & Withdrawals",
           desc: "Approve bank/UPI payouts & view verified payout audit logs",
           icon: "🏦",
@@ -176,7 +176,7 @@ export default function Admin({ setPage }) {
           accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
         },
         {
-          id: "admin-email",
+          id: "email-settings",
           title: "Email & SMTP Settings",
           desc: "Configure transactional email templates & SMTP delivery server",
           icon: "📧",

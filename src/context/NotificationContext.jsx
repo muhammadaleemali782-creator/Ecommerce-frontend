@@ -48,14 +48,14 @@ export function NotificationProvider({ children }) {
     }
   }, [])
 
-  /* ── Start 5s real-time polling ── */
+  /* ── Start 20s foreground-only polling (Free Tier friendly: pauses when tab hidden) ── */
   const startPolling = useCallback(() => {
     if (pollRef.current) clearInterval(pollRef.current)
     fetchNotifications() // immediate first fetch
     pollRef.current = setInterval(() => {
-      // ✅ Panel open ho to refetch skip karo
-      if (!isOpenRef.current) fetchNotifications()
-    }, 12000) // every 12s - kam flicker
+      // ✅ Panel open ya tab hidden ho to refetch skip karo
+      if (!isOpenRef.current && !document.hidden) fetchNotifications()
+    }, 20000)
   }, [fetchNotifications])
 
   const stopPolling = useCallback(() => {
@@ -84,12 +84,17 @@ export function NotificationProvider({ children }) {
         setNotifications([])
       }
     }
+    const onVisibility = () => {
+      if (!document.hidden && isLoggedIn()) fetchNotifications()
+    }
     window.addEventListener("storage", onStorage)
+    document.addEventListener("visibilitychange", onVisibility)
     return () => {
       window.removeEventListener("storage", onStorage)
+      document.removeEventListener("visibilitychange", onVisibility)
       stopPolling()
     }
-  }, [loggedIn, user?._id, user?.id, startPolling, stopPolling])
+  }, [loggedIn, user?._id, user?.id, startPolling, stopPolling, fetchNotifications])
 
   /* ── Delete single notification (on click/open) ── */
   const deleteNotif = useCallback(async (id) => {
