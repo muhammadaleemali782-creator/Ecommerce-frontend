@@ -272,8 +272,8 @@ export default function SellerOrders() {
                               ₹{fmt((item.price || 0) * qty)}
                             </span>
                           </div>
-                          {/* ✅ PPC — sirf seller ko dikhao, user se hide */}
-                          {!isUser && ppc > 0 && (
+                          {/* ✅ PPC — sirf Super DS / Distributor / Admin ko dikhao (DS & User se hide) */}
+                          {["super_ds", "distributor", "admin"].includes(user?.role) && ppc > 0 && (
                             <div style={{ marginTop:4, display:"flex", alignItems:"center", gap:4 }}>
                               <span style={{ fontSize:10, background:"#7c3aed", color:"#fff", borderRadius:99, padding:"1px 7px", fontWeight:700 }}>
                                 💎 {ppc} PPC

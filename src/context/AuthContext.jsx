@@ -117,8 +117,10 @@ export function AuthProvider({ children }) {
           localStorage.setItem("user", JSON.stringify(data.user))
           localStorage.setItem("token", data.token)
 
-          /* 🔥 IMPORTANT — notify StoreContext */
+          /* 🔥 IMPORTANT — notify StoreContext in same tab & other tabs */
+          localStorage.removeItem("products")
           localStorage.setItem("auth-change", Date.now())
+          window.dispatchEvent(new Event("storage"))
 
           /* ⭐ AUTO CHECK AFTER LOGIN */
           setTimeout(checkAuthStatus, 1500)
@@ -192,6 +194,7 @@ export function AuthProvider({ children }) {
     setLoggedIn(false)
     localStorage.removeItem("user")
     localStorage.removeItem("token")
+    localStorage.removeItem("products")
     try {
       sessionStorage.removeItem("active_page")
       localStorage.removeItem("last_active_page")
@@ -199,6 +202,7 @@ export function AuthProvider({ children }) {
 
     /* 🔥 IMPORTANT */
     localStorage.setItem("auth-change", Date.now())
+    window.dispatchEvent(new Event("storage"))
   }
 
   /* ================= AUTO SYNC ================= */

@@ -6,9 +6,11 @@ import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../ut
 import DraftBanner from "../components/DraftBanner"
 
 /* ─── Live Card Preview ─── */
-function CardPreview({ productName, price, mrp, rating, reviews, discountBadge, category, ppcReward, imagePreview, description, isDark }) {
+function CardPreview({ productName, price, mrp, rating, reviews, discountBadge, category, ppcReward, drpType, drpValue, imagePreview, description, isDark }) {
   const [flipped, setFlipped] = useState(false)
   const showPPC = Number(ppcReward) > 0
+  const showDRP = drpValue !== "" && drpValue !== null && drpValue !== undefined && Number(drpValue) >= 0
+  const drpText = showDRP ? (drpType === "fixed" ? `₹${drpValue}` : `${drpValue}%`) : "Global Default"
   const numPrice = Number(price) || 0
   const numMrp = Number(mrp) > numPrice ? Number(mrp) : 0
   const discountPct = numMrp > numPrice ? Math.round(((numMrp - numPrice) / numMrp) * 100) : 0
@@ -112,16 +114,17 @@ function CardPreview({ productName, price, mrp, rating, reviews, discountBadge, 
                 )}
               </div>
 
-              {showPPC && (
+              {(showPPC || showDRP) && (
                 <div className={`rounded-lg p-1.5 flex items-center gap-1.5 mb-2 border ${
                   isDark
                     ? "bg-amber-500/10 border-amber-500/20 text-amber-300"
                     : "bg-amber-50 border-amber-200 text-amber-900"
                 }`}>
-                  <span className="text-xs">💎</span>
+                  <span className="text-xs">{showPPC ? "💎" : "💵"}</span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[9.5px] font-bold truncate">{ppcReward} PPC Reward</div>
-                    <div className="text-[8px] opacity-75 truncate">Per sale incentive</div>
+                    <div className="text-[9px] font-bold truncate">
+                      {showPPC ? `${ppcReward} PPC (Super DS)` : ""}{showPPC ? " · " : ""}DRP {drpText} (DS)
+                    </div>
                   </div>
                 </div>
               )}
@@ -177,17 +180,17 @@ function CardPreview({ productName, price, mrp, rating, reviews, discountBadge, 
               </div>
             </div>
 
-            <div className="bg-white/[0.06] border border-white/[0.08] rounded-xl p-2 flex justify-between items-center mb-2">
+            <div className="bg-white/[0.06] border border-white/[0.08] rounded-xl p-2 flex justify-between items-center mb-2 gap-1.5">
               <div>
                 <div className="text-[8.5px] font-mono text-stone-400 uppercase">Price</div>
                 <div className="font-black text-sm text-amber-300">₹{price || "0"}</div>
               </div>
-              {showPPC && (
-                <div className="text-right">
-                  <div className="text-[8.5px] font-mono text-stone-400 uppercase">PPC Reward</div>
-                  <div className="font-black text-sm text-emerald-400">💎 {ppcReward}</div>
-                </div>
-              )}
+              <div className="text-right">
+                {showPPC && (
+                  <div className="font-black text-[10px] text-amber-300">💎 {ppcReward} PPC</div>
+                )}
+                <div className="font-black text-[10px] text-emerald-400">💵 DRP: {drpText}</div>
+              </div>
             </div>
 
             <div className="bg-amber-400 text-stone-950 font-black text-[10.5px] uppercase tracking-wider py-1.5 rounded-lg text-center">
@@ -236,7 +239,7 @@ export default function AdminAddProduct({ setPage }) {
 
   // Auto-save draft on changes
   useEffect(() => {
-    if (productName || price || mrp || rating || reviews || discountBadge || category || description || imagePreview || selectedUserIds.length > 0) {
+    if (productName || price || mrp || rating || reviews || discountBadge || category || description || drpType || drpValue || imagePreview || selectedUserIds.length > 0) {
       saveFormDraft(DRAFT_KEY, {
         productName,
         price,
@@ -247,17 +250,19 @@ export default function AdminAddProduct({ setPage }) {
         category,
         description,
         ppcReward,
+        drpType,
+        drpValue,
         assignAllUsers,
         selectedUserIds,
         imagePreview
       })
     }
-  }, [productName, price, mrp, rating, reviews, discountBadge, category, description, ppcReward, assignAllUsers, selectedUserIds, imagePreview])
+  }, [productName, price, mrp, rating, reviews, discountBadge, category, description, ppcReward, drpType, drpValue, assignAllUsers, selectedUserIds, imagePreview])
 
   // Flush immediately on phone call / tab close / mobile background
   useEffect(() => {
     const flush = () => {
-      if (productName || price || mrp || rating || reviews || discountBadge || category || description || imagePreview) {
+      if (productName || price || mrp || rating || reviews || discountBadge || category || description || drpType || drpValue || imagePreview) {
         saveFormDraft(DRAFT_KEY, {
           productName,
           price,
@@ -268,6 +273,8 @@ export default function AdminAddProduct({ setPage }) {
           category,
           description,
           ppcReward,
+          drpType,
+          drpValue,
           assignAllUsers,
           selectedUserIds,
           imagePreview
@@ -280,7 +287,7 @@ export default function AdminAddProduct({ setPage }) {
       window.removeEventListener("pagehide", flush)
       window.removeEventListener("beforeunload", flush)
     }
-  }, [productName, price, mrp, rating, reviews, discountBadge, category, description, ppcReward, assignAllUsers, selectedUserIds, imagePreview])
+  }, [productName, price, mrp, rating, reviews, discountBadge, category, description, ppcReward, drpType, drpValue, assignAllUsers, selectedUserIds, imagePreview])
 
   const handleClearDraft = () => {
     clearFormDraft(DRAFT_KEY)
@@ -295,6 +302,8 @@ export default function AdminAddProduct({ setPage }) {
     setImage(null)
     setImagePreview(null)
     setPpcReward("1")
+    setDrpType("")
+    setDrpValue("")
     setAssignAllUsers(false)
     setSelectedUserIds([])
     setHasRestoredDraft(false)
@@ -619,8 +628,12 @@ export default function AdminAddProduct({ setPage }) {
                   min="0"
                   step="0.01"
                   value={drpValue}
-                  onChange={e => setDrpValue(e.target.value)}
-                  placeholder="e.g. 10 (or leave empty)"
+                  onChange={e => {
+                    const v = e.target.value
+                    setDrpValue(v)
+                    if (v !== "" && !drpType) setDrpType("fixed")
+                  }}
+                  placeholder="e.g. 50 (₹) or leave blank for global default"
                   className={`w-full p-3 rounded-xl text-xs font-semibold focus:outline-none border transition-all ${
                     isDark
                       ? "bg-black/40 border-white/10 text-white focus:border-emerald-400"
@@ -1005,6 +1018,8 @@ export default function AdminAddProduct({ setPage }) {
               discountBadge={discountBadge}
               category={category}
               ppcReward={ppcReward}
+              drpType={drpType}
+              drpValue={drpValue}
               imagePreview={imagePreview}
               description={description}
               isDark={isDark}

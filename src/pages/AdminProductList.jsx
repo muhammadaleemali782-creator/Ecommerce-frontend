@@ -153,6 +153,8 @@ export default function AdminProductList({ setPage }) {
         category: editCategory.trim(),
         description: editDescription.trim(),
         ppcReward: Number(editPpcReward),
+        drpType: ["percent", "fixed"].includes(editDrpType) ? editDrpType : (editDrpValue !== "" ? "fixed" : null),
+        drpValue: editDrpValue !== "" ? Number(editDrpValue) : null,
         image: editImageFile ? (data.product?.image || editingProduct.image) : (editImageUrl || editingProduct.image)
       }
 
@@ -529,6 +531,14 @@ export default function AdminProductList({ setPage }) {
                   <div className="text-[11px] font-mono">
                     Base: <strong className={isDark ? "text-emerald-400" : "text-emerald-700"}>₹{vp.vendorBasePrice ?? vp.price}</strong> · Store: <strong>₹{vp.price}</strong>
                   </div>
+                  <div className="flex flex-wrap gap-1 pt-0.5">
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/15 text-amber-500 border border-amber-500/25">
+                      💎 {vp.ppcReward ?? 1} PPC (Super DS)
+                    </span>
+                    <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/25">
+                      💵 DRP: {vp.drpValue != null ? (vp.drpType === "fixed" ? `₹${vp.drpValue}` : `${vp.drpValue}%`) : "Default"} (DS)
+                    </span>
+                  </div>
                   <button
                     type="button"
                     onClick={() => openVendorReview(vp)}
@@ -582,8 +592,20 @@ export default function AdminProductList({ setPage }) {
                 </select>
               </div>
               <div>
-                <label className="block font-bold mb-1">DS DRP Value</label>
-                <input type="number" value={rvDrpValue} onChange={e => setRvDrpValue(e.target.value)} placeholder="blank = default" className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`} />
+                <label className="block font-bold mb-1">DS DRP Value ({rvDrpType === "fixed" ? "₹" : "%"})</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={rvDrpValue}
+                  onChange={e => {
+                    const v = e.target.value
+                    setRvDrpValue(v)
+                    if (v !== "" && !rvDrpType) setRvDrpType("fixed")
+                  }}
+                  placeholder="blank = global default"
+                  className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"}`}
+                />
               </div>
             </div>
             <div className="text-xs">
@@ -682,8 +704,17 @@ export default function AdminProductList({ setPage }) {
                         <span className="text-xs font-black text-amber-600 dark:text-[#fbbf24]">
                           ₹{Number(price).toLocaleString("en-IN")}
                         </span>
+                        <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                          💎 {p.ppcReward !== undefined ? p.ppcReward : 1} PPC (Super DS)
+                        </span>
                         <span className="px-1.5 py-0.5 rounded-md text-[9px] font-bold uppercase bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          💎 {p.ppcReward !== undefined ? p.ppcReward : 1} PPC
+                          💵 DRP: {(p.effectiveDrpValue ?? p.drpValue) != null
+                            ? ((p.effectiveDrpType || p.drpType) === "fixed"
+                                ? `₹${p.effectiveDrpValue ?? p.drpValue}`
+                                : p.effectiveDrpRupees != null
+                                  ? `₹${p.effectiveDrpRupees} (${p.effectiveDrpValue ?? p.drpValue}%)`
+                                  : `${p.effectiveDrpValue ?? p.drpValue}%`)
+                            : "Default"}
                         </span>
                         {p.category && (
                           <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold uppercase ${
@@ -1058,7 +1089,11 @@ export default function AdminProductList({ setPage }) {
                         min="0"
                         step="0.01"
                         value={editDrpValue}
-                        onChange={(e) => setEditDrpValue(e.target.value)}
+                        onChange={(e) => {
+                          const v = e.target.value
+                          setEditDrpValue(v)
+                          if (v !== "" && !editDrpType) setEditDrpType("fixed")
+                        }}
                         placeholder="Blank = global default"
                         className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-semibold focus:outline-none ${
                           isDark

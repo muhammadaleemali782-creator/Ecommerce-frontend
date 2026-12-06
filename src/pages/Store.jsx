@@ -71,8 +71,8 @@ export default function Store({ setPage }) {
   const { isDark } = useTheme()
   const { products = [], productsLoading, addToCart, cart = [] } = useStore() || {}
   const { user, login, setAuthSession } = useAuth() || {}
-  const canSeePPC = Boolean(user && user.role && user.role !== "user")
-  const isDS = user?.role === "seller"
+  const canSeePPC = ["super_ds", "distributor", "admin"].includes(user?.role)
+  const canSeeDRP = ["seller", "admin"].includes(user?.role)
 
   const [consultant, setConsultant] = useState(null)
   const [showAuthModal, setShowAuthModal] = useState(false)
@@ -881,17 +881,29 @@ export default function Store({ setPage }) {
                                 </span>
                               )}
                             </div>
-                            {canSeePPC && (
+                            {(canSeePPC || canSeeDRP) && (
                               <div className="flex flex-wrap items-center gap-1 justify-end shrink-0">
-                                <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] sm:text-[11px] font-black tracking-wide flex items-center gap-1">
-                                  <span>💎</span>
-                                  <span>{product.ppcReward !== undefined ? product.ppcReward : 1} PPC</span>
-                                </span>
-                                {isDS && (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-black">
-                                    💵 DRP {product.drpValue != null ? (product.drpType === "fixed" ? `₹${product.drpValue}` : `${product.drpValue}%`) : "Auto"}
+                                {canSeePPC && (
+                                  <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] sm:text-[11px] font-black tracking-wide flex items-center gap-1">
+                                    <span>💎</span>
+                                    <span>{product.ppcReward !== undefined ? product.ppcReward : 1} PPC</span>
                                   </span>
                                 )}
+                                {canSeeDRP && (() => {
+                                  const dType = product.effectiveDrpType || product.drpType
+                                  const dVal = product.effectiveDrpValue ?? product.drpValue
+                                  const dRupees = product.effectiveDrpRupees
+                                  const drpLabel = dVal != null
+                                    ? (dType === "fixed"
+                                        ? `₹${dVal}`
+                                        : dRupees != null ? `₹${dRupees} (${dVal}%)` : `${dVal}%`)
+                                    : "Auto"
+                                  return (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-black">
+                                      💵 DRP {drpLabel}
+                                    </span>
+                                  )
+                                })()}
                               </div>
                             )}
                           </div>
@@ -957,6 +969,25 @@ export default function Store({ setPage }) {
                             </span>
                           </div>
                         )}
+
+                        {canSeeDRP && (() => {
+                          const dType = product.effectiveDrpType || product.drpType
+                          const dVal = product.effectiveDrpValue ?? product.drpValue
+                          const dRupees = product.effectiveDrpRupees
+                          const drpLabel = dVal != null
+                            ? (dType === "fixed"
+                                ? `₹${dVal}`
+                                : dRupees != null ? `₹${dRupees} (${dVal}%)` : `${dVal}%`)
+                            : "Auto"
+                          return (
+                            <div className="mt-1.5 text-[10px] sm:text-[11px] text-emerald-400 font-bold flex items-center gap-1.5">
+                              <span className="font-mono">💵 DS DRP:</span>
+                              <span className="font-black font-mono text-white bg-emerald-500/20 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px]">
+                                {drpLabel}
+                              </span>
+                            </div>
+                          )
+                        })()}
 
                         {/* Dosha Tag - only if provided */}
                         {dosha && (
