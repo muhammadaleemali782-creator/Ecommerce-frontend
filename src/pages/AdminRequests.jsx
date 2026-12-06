@@ -10,10 +10,12 @@ export default function AdminRequests() {
   /* ⭐ EMAIL EXISTS CHECK MAP */
   const [emailExistsMap, setEmailExistsMap] = useState({})
 
-  /* ⭐ NEW STATES – PRODUCT OVERRIDE */
+  /* ⭐ NEW STATES – PRODUCT OVERRIDE & ADMIN RANK DECISION */
   const [products, setProducts] = useState([])
   const [selectedProducts, setSelectedProducts] = useState({})
   const [assignAllMap, setAssignAllMap] = useState({})
+  const [roleOverrideMap, setRoleOverrideMap] = useState({})
+  const [lockRankMap, setLockRankMap] = useState({})
 
   /* ================= LOAD REQUESTS ================= */
   const load = async () => {
@@ -103,6 +105,8 @@ export default function AdminRequests() {
     try {
       const productIds = selectedProducts[id] || []
       const assignAllProducts = assignAllMap[id] || false
+      const overrideRole = roleOverrideMap[id] || undefined
+      const lockRank = Boolean(lockRankMap[id])
 
       const res = await fetch(
         `${import.meta.env.VITE_API_URL}/requests/approve/${id}`,
@@ -114,7 +118,9 @@ export default function AdminRequests() {
           },
           body: JSON.stringify({
             productIds,
-            assignAllProducts
+            assignAllProducts,
+            overrideRole,
+            lockRank,
           })
         }
       )
@@ -348,6 +354,39 @@ export default function AdminRequests() {
                       Vendor Panel Activation Request by {r.requestedBy?.name}
                     </div>
                     {r.adminNote && <div className={isDark ? "text-stone-300" : "text-stone-700"}>Note: {r.adminNote}</div>}
+                  </div>
+                )}
+
+                {/* Admin Rank Decision Selector (User / DS / Super DS / Distributor + Lock) */}
+                {!isVendorReq && r.type !== "password-reset" && (
+                  <div className={`mt-3 p-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                    isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
+                  }`}>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-[10.5px] font-mono font-bold uppercase ${isDark ? "text-amber-400" : "text-amber-800"}`}>
+                        Approve As Rank:
+                      </span>
+                      <select
+                        value={roleOverrideMap[r._id] || (isRankUpgrade ? r.targetRole : r.type) || "user"}
+                        onChange={e => setRoleOverrideMap(prev => ({ ...prev, [r._id]: e.target.value }))}
+                        className={`px-2 py-1 rounded-lg border text-xs font-bold ${
+                          isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
+                        }`}
+                      >
+                        <option value="user">User (Customer)</option>
+                        <option value="seller">Direct Seller (DS)</option>
+                        <option value="super_ds">Super DS</option>
+                        <option value="distributor">Distributor</option>
+                      </select>
+                    </div>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(lockRankMap[r._id])}
+                        onChange={e => setLockRankMap(prev => ({ ...prev, [r._id]: e.target.checked }))}
+                      />
+                      <span>🔒 Lock Fixed Rank</span>
+                    </label>
                   </div>
                 )}
 

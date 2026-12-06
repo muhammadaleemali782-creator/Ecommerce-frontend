@@ -558,6 +558,13 @@ export default function AdminUsers() {
                         🛍️ VENDOR
                       </span>
                     )}
+                    {user.rankLocked && (
+                      <span className={`px-1.5 py-0.5 rounded text-[8.5px] font-black border ${
+                        isDark ? "bg-sky-500/20 text-sky-400 border-sky-500/30" : "bg-sky-100 text-sky-800 border-sky-300"
+                      }`}>
+                        🔒 FIXED
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -810,7 +817,18 @@ export default function AdminUsers() {
                       onChange={e => toggleUserPermission(selectedUser._id, { canCreateDS: e.target.checked })}
                     />
                   </label>
+                  <label className="flex items-center justify-between cursor-pointer py-1">
+                    <span>🔒 Fix / Lock Rank (Upgrade &amp; Downgrade Band)</span>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(selectedUser.rankLocked)}
+                      onChange={e => toggleUserPermission(selectedUser._id, { rankLocked: e.target.checked })}
+                    />
+                  </label>
                 </div>
+                <p className={`text-[10px] leading-snug ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                  Admin decide kar sakta hai ki is ID ko hamesha User, DS, Super DS ya Distributor hi rakhna hai (Lock ON karne par self-upgrade aur weekly auto-downgrade band ho jayega).
+                </p>
                 <div className={`pt-2 border-t flex items-center justify-between gap-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
                   <span className="font-bold text-[11px]">Rank (Same ID):</span>
                   <select
@@ -836,7 +854,7 @@ export default function AdminUsers() {
                   setSelectedUser(null)
                   handleOpenEdit(u)
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-stone-950 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer"
               >
                 ✏️ Edit Profile
               </button>

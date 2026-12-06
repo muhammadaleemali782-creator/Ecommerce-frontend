@@ -68,6 +68,7 @@ export default function RankProgressCard({ setPage, compact = false }) {
     systemId,
     currentRole,
     currentRoleLabel,
+    rankLocked,
     nextRole,
     nextRoleLabel,
     requiredOrderPPC,
@@ -121,6 +122,13 @@ export default function RankProgressCard({ setPage, compact = false }) {
             }`}>
               🆔 {systemId} (Permanent ID)
             </span>
+            {rankLocked && (
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
+                isDark ? "bg-sky-500/15 text-sky-400 border-sky-500/30" : "bg-sky-100 text-sky-800 border-sky-300"
+              }`}>
+                🔒 Admin Fixed Rank
+              </span>
+            )}
             {isReUpgrade && (
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${
                 isDark ? "bg-rose-500/15 text-rose-400 border-rose-500/30" : "bg-rose-100 text-rose-700 border-rose-300"
@@ -191,7 +199,13 @@ export default function RankProgressCard({ setPage, compact = false }) {
                 : `${nextRoleLabel} banne ke liye ek single confirmed order me kam se kam ${requiredOrderPPC} PPC chahiye.`}
             </p>
 
-            {pendingRequest ? (
+            {rankLocked ? (
+              <div className={`text-[11px] font-bold px-3 py-2 rounded-xl border ${
+                isDark ? "bg-sky-500/10 border-sky-500/30 text-sky-300" : "bg-sky-50 border-sky-200 text-sky-800"
+              }`}>
+                🔒 Admin ne aapka rank ({currentRoleLabel}) par fixed/lock rakha hai — auto-upgrade aur downgrade band hain.
+              </div>
+            ) : pendingRequest ? (
               <div className={`px-3 py-2 rounded-xl border text-xs font-black text-center ${
                 isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800"
               }`}>
@@ -242,13 +256,17 @@ export default function RankProgressCard({ setPage, compact = false }) {
             </div>
 
             <p className={`text-[11px] leading-relaxed ${
-              weeklyMaintenance.met
-                ? (isDark ? "text-emerald-400 font-semibold" : "text-emerald-700 font-semibold")
-                : (isDark ? "text-amber-300/90" : "text-amber-800")
+              rankLocked
+                ? (isDark ? "text-sky-300 font-semibold" : "text-sky-800 font-semibold")
+                : weeklyMaintenance.met
+                  ? (isDark ? "text-emerald-400 font-semibold" : "text-emerald-700 font-semibold")
+                  : (isDark ? "text-amber-300/90" : "text-amber-800")
             }`}>
-              {weeklyMaintenance.met
-                ? `✅ Is hafte ka ${weeklyMaintenance.requiredPPC} PPC maintenance target complete hai!`
-                : `⚠️ Hafte me ${weeklyMaintenance.requiredPPC} PPC maintain na karne par rank wapas ${weeklyMaintenance.demoteToLabel} par aa jayegi.`}
+              {rankLocked
+                ? `🔒 Admin ne aapka rank (${currentRoleLabel}) par lock kar rakha hai — weekly downgrade nahi hoga.`
+                : weeklyMaintenance.met
+                  ? `✅ Is hafte ka ${weeklyMaintenance.requiredPPC} PPC maintenance target complete hai!`
+                  : `⚠️ Hafte me ${weeklyMaintenance.requiredPPC} PPC maintain na karne par rank wapas ${weeklyMaintenance.demoteToLabel} par aa jayegi.`}
             </p>
           </div>
         )}
