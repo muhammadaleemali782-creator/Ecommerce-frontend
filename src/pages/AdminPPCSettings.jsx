@@ -9,6 +9,7 @@ export default function AdminPPCSettings() {
   
   const [formData, setFormData] = useState({
     basePPCValue: "",
+    equalThreeWaySplit: true,
     directRate: "",
     parentRate: "",
     distributorRate: "",
@@ -26,11 +27,13 @@ export default function AdminPPCSettings() {
     weeklyMaintainDistributorPPC: 500,
     reUpgradeSuperDSPPC: 150,
     reUpgradeDistributorPPC: 1500,
+    rankCooldownDays: 7,
     allowAnyUserCreateUser: true,
     allowAnyUserCreateDS: true,
     vendorFeatureEnabled: true,
   })
   const [weeklyCheckBusy, setWeeklyCheckBusy] = useState(false)
+  const [companyAccount, setCompanyAccount] = useState(null)
 
   // ✅ Dynamic Level Hierarchies
   const [distLevels, setDistLevels] = useState([
@@ -60,15 +63,26 @@ export default function AdminPPCSettings() {
       const token = localStorage.getItem("token")
       if (!token) return
       
-      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings`, {
-        headers: { "Authorization": `Bearer ${token}` }
-      })
+      const [res, compRes] = await Promise.all([
+        fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        }),
+        fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings/company-account`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        }).catch(() => null),
+      ])
+
+      if (compRes && compRes.ok) {
+        const compData = await compRes.json()
+        if (compData?.success) setCompanyAccount(compData)
+      }
       
       if (res.ok) {
         const data = await res.json()
         setSettings(data)
         setFormData({
           basePPCValue:             data.basePPCValue || "",
+          equalThreeWaySplit:       data.equalThreeWaySplit !== false,
           directRate:               data.distributionRates?.direct || "",
           parentRate:               data.distributionRates?.parent || "",
           distributorRate:          data.distributionRates?.distributor || "",
@@ -86,6 +100,7 @@ export default function AdminPPCSettings() {
           weeklyMaintainDistributorPPC: data.rankRules?.weeklyMaintainDistributorPPC ?? 500,
           reUpgradeSuperDSPPC:        data.rankRules?.reUpgradeSuperDSPPC ?? 150,
           reUpgradeDistributorPPC:  data.rankRules?.reUpgradeDistributorPPC ?? 1500,
+          rankCooldownDays:           data.rankRules?.rankCooldownDays ?? 7,
           allowAnyUserCreateUser:     data.creationControls?.allowAnyUserCreateUser !== false,
           allowAnyUserCreateDS:       data.creationControls?.allowAnyUserCreateDS !== false,
           vendorFeatureEnabled:       data.creationControls?.vendorFeatureEnabled !== false,
@@ -258,6 +273,7 @@ export default function AdminPPCSettings() {
         },
         body: JSON.stringify({
           basePPCValue: formData.basePPCValue,
+          equalThreeWaySplit: Boolean(formData.equalThreeWaySplit),
           salaryPayoutDay: Number(formData.salaryPayoutDay) || 1,
           distributionRates: {
             direct:      formData.directRate,
@@ -309,6 +325,7 @@ export default function AdminPPCSettings() {
             weeklyMaintainDistributorPPC: Number(formData.weeklyMaintainDistributorPPC) || 500,
             reUpgradeSuperDSPPC: Number(formData.reUpgradeSuperDSPPC) || 150,
             reUpgradeDistributorPPC: Number(formData.reUpgradeDistributorPPC) || 1500,
+            rankCooldownDays: Math.max(1, Number(formData.rankCooldownDays) || 7),
           },
           creationControls: {
             allowAnyUserCreateUser: Boolean(formData.allowAnyUserCreateUser),
@@ -554,11 +571,21 @@ export default function AdminPPCSettings() {
           <div className={`p-5 rounded-2xl border space-y-4 ${
             isDark ? "bg-black/40 border-white/[0.06]" : "bg-stone-50 border-stone-200"
           }`}>
-            <h3 className={`text-sm font-black uppercase tracking-wider flex items-center gap-2 ${
-              isDark ? "text-white" : "text-stone-900"
-            }`}>
-              <span className="text-emerald-500">📊</span> Standard Order Distribution Percentages
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className={`text-sm font-black uppercase tracking-wider flex items-center gap-2 ${
+                isDark ? "text-white" : "text-stone-900"
+              }`}>
+                <span className="text-emerald-500">📊</span> 3-Way PPC Split (Closest 2 Super DS + Distributor → Missing = Company Account)
+              </h3>
+              <label className="flex items-center gap-2 text-xs font-black text-emerald-500 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(formData.equalThreeWaySplit)}
+                  onChange={e => setFormData({ ...formData, equalThreeWaySplit: e.target.checked })}
+                />
+                <span>Equal 3-Way (1/3 + 1/3 + 1/3 e.g. 10/10/10)</span>
+              </label>
+            </div>
             
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -942,6 +969,10 @@ export default function AdminPPCSettings() {
                 <input type="number" min="0" value={formData.weeklyMaintainDistributorPPC} onChange={e => setFormData({ ...formData, weeklyMaintainDistributorPPC: e.target.value })} className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
               </div>
               <div>
+                <label className="block text-[10px] font-bold uppercase mb-1">Reject Cooldown (Days)</label>
+                <input type="number" min="1" value={formData.rankCooldownDays} onChange={e => setFormData({ ...formData, rankCooldownDays: e.target.value })} title="Days user must wait after upgrade rejection" className={`w-full p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
+              </div>
+              <div>
                 <label className="block text-[10px] font-bold uppercase mb-1">Re-Upgrade Super DS / Dist PPC</label>
                 <div className="flex gap-1.5">
                   <input type="number" min="1" value={formData.reUpgradeSuperDSPPC} onChange={e => setFormData({ ...formData, reUpgradeSuperDSPPC: e.target.value })} title="Re-upgrade Super DS PPC" className={`w-1/2 p-2.5 rounded-xl border ${isDark ? "bg-[#121814] border-white/10" : "bg-white border-stone-200"}`} />
@@ -1039,6 +1070,61 @@ export default function AdminPPCSettings() {
           }`}>
             Last updated: {new Date(settings.updatedAt).toLocaleString("en-IN")}
           </div>
+        </div>
+      )}
+
+      {/* ── 🏦 COMPANY ACCOUNT (UNCLAIMED PPC WALLET) ── */}
+      {companyAccount && (
+        <div className={`rounded-3xl border p-5 sm:p-7 space-y-4 ${
+          isDark ? "bg-[#111713] border-amber-500/25" : "bg-white border-amber-200 shadow-sm"
+        }`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className={`text-sm font-black uppercase tracking-wider flex items-center gap-2 ${
+                isDark ? "text-white" : "text-stone-900"
+              }`}>
+                <span>🏦</span> Company Account Wallet (Unclaimed PPC Slots)
+              </h2>
+              <p className={`text-xs mt-0.5 ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                Jab 2nd Super DS, 1st Super DS ya Distributor chain me absent hota hai, us slot ka PPC hissa automatically yahan jama hota hai.
+              </p>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] font-mono uppercase text-amber-400 font-bold">Total Company Balance</div>
+              <div className="text-2xl font-black text-emerald-400">
+                ₹{Number(companyAccount.companyWallet || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+          </div>
+
+          {Array.isArray(companyAccount.ledger) && companyAccount.ledger.length > 0 ? (
+            <div className="space-y-2 max-h-60 overflow-y-auto">
+              {companyAccount.ledger.slice(0, 15).map(item => (
+                <div
+                  key={item._id}
+                  className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-2 text-xs ${
+                    isDark ? "bg-black/30 border-white/[0.06]" : "bg-stone-50 border-stone-200"
+                  }`}
+                >
+                  <div>
+                    <span className="font-black text-amber-400">+₹{item.rupeeValue}</span>
+                    <span className="mx-2 opacity-40">•</span>
+                    <span className="font-mono text-[11px]">{item.positionType}</span>
+                    {item.fromUser?.name && (
+                      <span className="ml-2 opacity-70">from {item.fromUser.fullName || item.fromUser.name} ({item.fromUser.name})</span>
+                    )}
+                  </div>
+                  <div className="text-[11px] opacity-60">
+                    {new Date(item.createdAt).toLocaleString("en-IN")}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className={`text-xs py-4 text-center rounded-xl border ${isDark ? "border-white/[0.05] text-stone-400" : "border-stone-200 text-stone-500"}`}>
+              Abhi koi unclaimed company PPC credit nahi hua hai.
+            </div>
+          )}
         </div>
       )}
       

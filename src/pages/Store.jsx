@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from "react"
 import { useStore } from "../context/StoreContext"
 import { useAuth } from "../context/AuthContext"
+import { captureReferralFromUrl, getActiveReferralCode } from "../utils/referral"
 import { useTheme } from "../context/ThemeContext"
 import { ProductCardSkeleton } from "../components/Skeleton"
 
@@ -98,9 +99,8 @@ export default function Store({ setPage }) {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search)
-      const refCode = params.get("storeRef") || (params.get("page") === "store" ? params.get("ref") : null) || localStorage.getItem("educa_store_consultant")
+      const refCode = params.get("storeRef") || (params.get("page") === "store" ? params.get("ref") : null) || captureReferralFromUrl()
       if (refCode) {
-        localStorage.setItem("educa_store_consultant", refCode)
         fetch(`${import.meta.env.VITE_API_URL}/requests/referral-info?ref=${encodeURIComponent(refCode)}`)
           .then(res => res.json())
           .then(data => {
@@ -285,13 +285,13 @@ export default function Store({ setPage }) {
     if (cleanDigits.length !== 10) { setRegError("Kripya sahi 10-digit mobile number likhein"); return }
     if (!regAddress.trim()) { setRegError("Kripya delivery address likhein"); return }
     const cleanAadharDigits = regAadhar.replace(/\D/g, "")
-    if (cleanAadharDigits.length !== 12) { setRegError("Kripya 12-digit Aadhar card number likhein"); return }
+    if (cleanAadharDigits && cleanAadharDigits.length !== 12) { setRegError("Aadhar agar daal rahe hain to 12 digits likhein"); return }
     if (!regPassword.trim() || regPassword.trim().length < 4) { setRegError("Password kam se kam 4 aksharo ka hona chahiye"); return }
 
     setRegLoading(true)
     setRegError("")
     try {
-      const sponsorCode = consultant?.name || localStorage.getItem("educa_store_consultant") || ""
+      const sponsorCode = consultant?.name || getActiveReferralCode() || ""
       const res = await fetch(`${import.meta.env.VITE_API_URL}/store/instant-register-customer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1280,7 +1280,7 @@ export default function Store({ setPage }) {
 
                       <div>
                         <label className="block text-[10.5px] font-bold text-stone-400 uppercase tracking-wider mb-0.5">
-                          12-Digit Aadhar Card *
+                          Aadhar Card (Optional)
                         </label>
                         <input
                           type="text"

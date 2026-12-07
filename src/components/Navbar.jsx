@@ -78,6 +78,12 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   ]
 
   const roleNavItems = {
+    digital_marketing: {
+      title: "DIGITAL MARKETING ROUTER",
+      links: [
+        { label: "🚀 Route New Signups", page: "dm-router" },
+      ]
+    },
     admin: {
       label: "ADMIN",
       color: isDark ? "text-blue-400" : "text-amber-700",
@@ -272,14 +278,16 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   // ── Shared nav content (used in both desktop sidebar + mobile drawer) ──
   const NavContent = () => (
     <>
-      <div className="px-2 pb-2">
-        <div className={`px-2 py-1.5 text-[9px] font-black uppercase tracking-widest ${
-          isDark ? "text-white/30" : "text-stone-400"
-        }`}>
-          NAVIGATE
+      {!(loggedIn && role === "digital_marketing") && (
+        <div className="px-2 pb-2">
+          <div className={`px-2 py-1.5 text-[9px] font-black uppercase tracking-widest ${
+            isDark ? "text-white/30" : "text-stone-400"
+          }`}>
+            NAVIGATE
+          </div>
+          {publicLinks.map((link, i) => <NavLink key={i} link={link} i={i} />)}
         </div>
-        {publicLinks.map((link, i) => <NavLink key={i} link={link} i={i} />)}
-      </div>
+      )}
 
       {loggedIn && currentRoleData && (
         <div className={`px-2 pt-1 border-t ${
@@ -295,7 +303,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   )
 
   // ── Role avatar color ──
-  const roleDisplayName = role === "super_ds" ? "SUPER DS" : role === "seller" ? "DIRECT SELLER (DS)" : role
+  const roleDisplayName = role === "super_ds" ? "SUPER DS" : role === "seller" ? "DIRECT SELLER (DS)" : role === "digital_marketing" ? "DIGITAL MARKETING" : role
 
   const avatarClass = role === "admin"
     ? "bg-blue-500/20 text-blue-500 border-blue-500/40"
@@ -303,9 +311,11 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
       ? "bg-sky-400/20 text-sky-500 border-sky-500/40"
       : role === "super_ds"
         ? "bg-cyan-400/20 text-cyan-400 border-cyan-400/40"
-        : role === "seller"
-          ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
-          : "bg-violet-400/20 text-violet-500 border-violet-500/40"
+        : role === "digital_marketing"
+          ? "bg-fuchsia-400/20 text-fuchsia-400 border-fuchsia-400/40"
+          : role === "seller"
+            ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
+            : "bg-violet-400/20 text-violet-500 border-violet-500/40"
 
   const roleTagClass = role === "admin"
     ? "bg-blue-600/15 text-amber-600 border-blue-500/30"
@@ -313,6 +323,8 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
       ? "bg-sky-500/15 text-sky-600 border-sky-500/30"
       : role === "super_ds"
         ? "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
+        : role === "digital_marketing"
+          ? "bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30"
         : role === "seller"
           ? "bg-emerald-500/15 text-emerald-600 border-emerald-500/30"
           : "bg-violet-500/15 text-violet-600 border-violet-500/30"
@@ -435,6 +447,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
                     role === "admin" ? "text-amber-500" :
                     role === "distributor" ? "text-sky-500" :
                     role === "super_ds" ? "text-cyan-400" :
+                    role === "digital_marketing" ? "text-fuchsia-400" :
                     role === "seller" ? "text-emerald-500" : "text-violet-500"
                   }`}>{roleDisplayName}</div>
                 </div>
@@ -449,15 +462,24 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
               </button>
             </>
           ) : (
-            <button
-              onClick={() => go("login")}
-              title="Sign In"
-              className={`w-full rounded-xl font-bold text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center py-2.5 ${
-                isDark ? "bg-white text-black hover:bg-amber-50" : "bg-stone-900 text-white hover:bg-stone-800"
-              }`}
-            >
-              SIGN IN
-            </button>
+            <div className="space-y-1.5">
+              <button
+                onClick={() => go("login")}
+                title="Sign In"
+                className={`w-full rounded-xl font-bold text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center py-2.5 ${
+                  isDark ? "bg-white text-black hover:bg-amber-50" : "bg-stone-900 text-white hover:bg-stone-800"
+                }`}
+              >
+                SIGN IN
+              </button>
+              <button
+                onClick={() => go("signup")}
+                title="Create Account (Store + EDUCA Mail)"
+                className="w-full rounded-xl font-black text-[11px] uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center py-2 bg-emerald-600 hover:bg-emerald-500 text-white"
+              >
+                ✨ SIGN UP
+              </button>
+            </div>
           )}
         </div>
       </aside>
@@ -620,15 +642,24 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
               </button>
             </div>
           ) : (
-            <button
-              onClick={() => go("login")}
-              className={`w-full py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                isDark ? "bg-white text-black hover:bg-amber-50" : "bg-stone-900 text-white hover:bg-stone-800"
-              }`}
-            >
-              <span>SIGN IN TO ACCOUNT</span>
-              <span>›</span>
-            </button>
+            <div className="space-y-2">
+              <button
+                onClick={() => go("login")}
+                className={`w-full py-3 rounded-xl font-bold text-xs uppercase tracking-widest transition-all cursor-pointer flex items-center justify-center gap-2 ${
+                  isDark ? "bg-white text-black hover:bg-amber-50" : "bg-stone-900 text-white hover:bg-stone-800"
+                }`}
+              >
+                <span>SIGN IN TO ACCOUNT</span>
+                <span>›</span>
+              </button>
+              <button
+                onClick={() => go("signup")}
+                className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2"
+              >
+                <span>✨ CREATE STORE & MAIL ID</span>
+                <span>›</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

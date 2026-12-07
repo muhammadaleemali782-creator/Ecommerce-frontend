@@ -346,6 +346,21 @@ export default function AdminRequests() {
                         </span>
                       )}
                     </div>
+                    <div className="pt-1 flex flex-wrap gap-1.5">
+                      {r.approvalStage === "distributor_pending" ? (
+                        <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-black">
+                          ⏳ Stage 1: Distributor ({r.pendingDistributorId?.name || "Distributor"}) Review Pending (Admin Override Available)
+                        </span>
+                      ) : r.distributorDecisionBy ? (
+                        <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-black">
+                          ✅ Distributor ({r.distributorDecisionBy?.name || "Distributor"}) Approved → Ready for Final Admin Approval
+                        </span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-400 border border-sky-500/30 text-[10px] font-black">
+                          ⚡ Ready for Final Admin Approval
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
                 {isVendorReq && (

@@ -17,7 +17,7 @@ export default function CreateSeller() {
   const [phone, setPhone] = useState(draft.phone || "")
   const [address, setAddress] = useState(draft.address || "")
   const [password, setPassword] = useState(draft.password || "")
-  const [role, setRole] = useState(draft.role || "seller")
+  const [role, setRole] = useState(() => (user?.role === "admin" ? (draft.role || "seller") : "user"))
   const [category, setCategory] = useState(draft.category || "")
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
 
@@ -153,7 +153,7 @@ export default function CreateSeller() {
   return (
     <div className="bg-white p-6 rounded shadow max-w-md">
       <h2 className="text-xl font-bold mb-4">
-        {user?.role === "distributor" ? "Create Distributor / Seller" : "Create Seller / User"}
+        {user?.role === "admin" ? "Create Member / Seller" : "Create User (Customer)"}
       </h2>
 
       {hasRestoredDraft && (
@@ -207,25 +207,16 @@ export default function CreateSeller() {
           value={role}
           onChange={e => setRole(e.target.value)}
         >
-          {/* Distributor → Distributor ya Seller bana sakta hai */}
-          {user?.role === "distributor" && (
-            <>
-              <option value="distributor">Distributor</option>
-              <option value="seller">Seller</option>
-            </>
-          )}
-          {/* Seller → Seller ya User bana sakta hai */}
-          {user?.role === "seller" && (
-            <>
-              <option value="seller">Seller</option>
-              <option value="user">User</option>
-            </>
+          {/* Non-Admin → Strictly User only */}
+          {user?.role !== "admin" && (
+            <option value="user">User (Customer)</option>
           )}
           {/* Admin → sab bana sakta hai */}
           {user?.role === "admin" && (
             <>
               <option value="distributor">Distributor</option>
-              <option value="seller">Seller</option>
+              <option value="super_ds">Super DS</option>
+              <option value="seller">Seller (DS)</option>
               <option value="user">User</option>
             </>
           )}

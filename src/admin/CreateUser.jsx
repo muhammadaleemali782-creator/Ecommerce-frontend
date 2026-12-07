@@ -15,7 +15,7 @@ export default function CreateUser() {
     phone: "",
     address: "",
     password: "",
-    role: "seller"
+    role: user?.role === "admin" ? "seller" : "user"
   }
 
   /* ================= FORM STATE ================= */
@@ -65,12 +65,9 @@ export default function CreateUser() {
       return alert("Name, Email and Password are required")
     }
 
-    // 🔒 SAFETY: Role-based creation rules
-    if (user?.role === "distributor" && !["distributor", "seller"].includes(form.role)) {
-      return alert("Distributor sirf Distributor ya Seller bana sakta hai")
-    }
-    if (user?.role === "seller" && !["seller", "user"].includes(form.role)) {
-      return alert("Seller sirf Seller ya User bana sakta hai")
+    // 🔒 SAFETY: Only Admin can create DS / Super DS / Distributor / DM; all others strictly create User only
+    if (user?.role !== "admin" && form.role !== "user") {
+      return alert("Aap sirf User (Customer) ID bana sakte hain — DS ya Distributor ke liye Rank Upgrade request karein.")
     }
 
     try {
@@ -271,23 +268,15 @@ export default function CreateUser() {
           {user?.role === "admin" && (
             <>
               <option value="distributor">🏢 Distributor</option>
+              <option value="super_ds">⭐ Super DS</option>
               <option value="seller">🛒 Direct Seller</option>
+              <option value="digital_marketing">📣 Digital Marketing (Routing Only)</option>
               <option value="user">👤 Customer / User</option>
             </>
           )}
-          {/* Distributor → Distributor ya Seller bana sakta hai */}
-          {user?.role === "distributor" && (
-            <>
-              <option value="distributor">🏢 Distributor</option>
-              <option value="seller">🛒 Direct Seller</option>
-            </>
-          )}
-          {/* Seller → Seller ya User bana sakta hai */}
-          {user?.role === "seller" && (
-            <>
-              <option value="seller">🛒 Direct Seller</option>
-              <option value="user">👤 Customer / User</option>
-            </>
+          {/* Non-Admin → Strictly User only */}
+          {user?.role !== "admin" && (
+            <option value="user">👤 Customer / User (Referral & Member Creation = User Only)</option>
           )}
         </select>
       </div>

@@ -118,6 +118,14 @@ export default function Admin({ setPage }) {
           accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
         },
         {
+          id: "dm-router",
+          title: "Digital Marketing Router",
+          desc: "Assign direct non-referred website signups to DS, Super DS, Distributor or User",
+          icon: "📣",
+          tag: "ROUTING",
+          accent: isDark ? "from-fuchsia-500/20 to-transparent text-fuchsia-300 border-fuchsia-500/30" : "from-fuchsia-500/10 to-fuchsia-500/5 text-fuchsia-800 border-fuchsia-300",
+        },
+        {
           id: "admin-requests",
           title: "Pending Approval Requests",
           desc: "Fast 1-click approvals for seller & distributor join requests",

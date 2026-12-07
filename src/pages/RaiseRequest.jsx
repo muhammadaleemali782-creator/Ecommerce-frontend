@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react"
 import { useAuth } from "../context/AuthContext"
+import { buildSignupReferralLink } from "../utils/referral"
 import { useTheme } from "../context/ThemeContext"
 import { getRoleLabel } from "../utils/roleLabels"
 import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../utils/formDraftManager"
@@ -16,13 +17,13 @@ const RC = {
 const getRC = (role) => RC[role] || RC.user
 const RSORT = { distributor:0, super_ds:1, seller:2, user:3, admin:4 }
 
-/* ── What can each role create via referral / request (respects Admin toggles) ── */
+/* ── Non-admin referral links & member creation are strictly "user" only ── */
 const REF_ROLES = {
   admin:       ["distributor", "seller", "user"],
-  distributor: ["distributor", "seller", "user"],
-  super_ds:    ["seller", "user"],
-  seller:      ["seller", "user"],
-  user:        ["seller", "user"],
+  distributor: ["user"],
+  super_ds:    ["user"],
+  seller:      ["user"],
+  user:        ["user"],
 }
 
 function LevelBadge({ level }) {
@@ -247,8 +248,7 @@ export default function RaiseUserRequest({ setPage }) {
   const allowedTypes = () => {
     const myRole = user?.role
     if (myRole === "admin") return ["distributor", "seller", "user"]
-    if (myRole === "distributor") return filterByPerm(["distributor", "seller", "user"])
-    return filterByPerm(["seller", "user"])
+    return filterByPerm(["user"])
   }
 
   useEffect(() => {
@@ -461,6 +461,31 @@ export default function RaiseUserRequest({ setPage }) {
             <button type="button" onClick={shareLink}
               style={{ flex:1, padding:"10px 0", borderRadius:10, border:`1.5px solid ${isDark ? refRC.darkText : refRC.dot}`, background:"transparent", color: isDark ? refRC.darkText : refRC.dot, fontWeight:700, fontSize:12, cursor:"pointer", letterSpacing:"0.03em" }}>
               📤 Share
+            </button>
+          </div>
+
+          {/* Instant Self-Signup Referral Link (creates Store + EDUCA Mail directly under referrer even if forwarded) */}
+          <div style={{ marginTop:14, paddingTop:14, borderTop:`1px dashed ${isDark?"#334155":"#cbd5e1"}` }}>
+            <div style={{ fontSize:11, fontWeight:800, color:card.text, marginBottom:6 }}>
+              ✨ Customer Self-Signup Link (EDUCA Store + EDUCA Mail)
+            </div>
+            <div style={{ fontSize:11, color:card.sub, marginBottom:8, lineHeight:1.5 }}>
+              Jo bhi is link se khud Sign Up karega (ya agar ye same link aage forward ho), woh direct <b style={{ color:card.text }}>{user?.name}</b> ke niche join hoga.
+            </div>
+            <div style={{ display:"flex", alignItems:"center", gap:8, background: isDark?"#0f172a":"#f1f5f9", border:`1px solid ${isDark?"#334155":"#e2e8f0"}`, borderRadius:10, padding:"8px 12px", marginBottom:8 }}>
+              <span style={{ flex:1, fontSize:11, color:card.sub, fontFamily:"'SF Mono',monospace", wordBreak:"break-all" }}>
+                {buildSignupReferralLink(user?.name)}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                const url = buildSignupReferralLink(user?.name)
+                navigator.clipboard.writeText(url).then(() => alert("✅ Self-Signup Link copied!\n\n" + url)).catch(() => alert(url))
+              }}
+              style={{ width:"100%", padding:"9px 0", borderRadius:10, border:"none", background:"#059669", color:"#fff", fontWeight:800, fontSize:11.5, cursor:"pointer" }}
+            >
+              📋 Copy Direct Self-Signup Link
             </button>
           </div>
         </div>

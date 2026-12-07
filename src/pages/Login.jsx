@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useAuth } from "../context/AuthContext";
+import PublicSignupCard from "../components/PublicSignupCard";
 import EducaLogo from "../components/EducaLogo";
 
 // ══════════════════════════════════════════════════════════
@@ -60,8 +61,19 @@ function AnimatedEye({ isOpen, onClick }) {
 // ══════════════════════════════════════════════════════════
 // MAIN REDESIGNED LOGIN COMPONENT
 // ══════════════════════════════════════════════════════════
-export default function Login({ setPage }) {
+export default function Login({ setPage, initialMode = "login" }) {
   const { login, loading } = useAuth() || {};
+  const [authTab, setAuthTab] = useState(() => {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      if (initialMode === "signup" || p.get("page") === "signup" || p.get("mode") === "signup") return "signup";
+    } catch {}
+    return "login";
+  });
+  useEffect(() => {
+    if (initialMode === "signup") setAuthTab("signup");
+    else if (initialMode === "login") setAuthTab("login");
+  }, [initialMode]);
 
   // Form States
   const [email, setEmail] = useState("");
@@ -171,8 +183,8 @@ export default function Login({ setPage }) {
       return;
     }
 
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(cleanEmail)) {
+    // Allow Email, System ID (DM001 / DB001/DS001), or Mobile
+    if (!cleanEmail || cleanEmail.length < 3) {
       setError("Please enter a valid email address.");
       return;
     }
@@ -212,7 +224,8 @@ export default function Login({ setPage }) {
       setTimeout(() => {
         const role = result.role || result.user?.role;
         if (role === "admin") setPage("admin");
-        else if (role === "seller" || role === "distributor") setPage("dashboard");
+        else if (role === "digital_marketing") setPage("dm-router");
+        else if (role === "seller" || role === "super_ds" || role === "distributor") setPage("dashboard");
         else setPage("home");
       }, 500);
 
@@ -252,7 +265,8 @@ export default function Login({ setPage }) {
           setShowEducaSSO(false);
           const role = profile.role?.toLowerCase() || result?.role || "user";
           if (role === "admin") setPage("admin");
-          else if (role === "seller" || role === "distributor") setPage("dashboard");
+          else if (role === "digital_marketing") setPage("dm-router");
+          else if (role === "seller" || role === "super_ds" || role === "distributor") setPage("dashboard");
           else setPage("home");
         }, 600);
       }, 800);
@@ -321,16 +335,51 @@ export default function Login({ setPage }) {
           </span>
           
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
-            Sign in to your account
+            {authTab === "signup" ? "Create EDUCA Account" : "Sign in to your account"}
           </h2>
           
           <p className="text-[11.5px] text-slate-400 max-w-xs leading-relaxed">
-            Manage your rasayana orders, team network, and sovereign PPC wallet.
+            {authTab === "signup"
+              ? "Apni EDUCA Store ID aur EDUCA Mail ID dono ek saath banayein."
+              : "Manage your rasayana orders, team network, and sovereign PPC wallet."}
           </p>
         </div>
 
+        {/* Mode Tabs: Sign In vs Sign Up */}
+        {!showChangePassword && (
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/[0.04] border border-white/10">
+            <button
+              type="button"
+              onClick={() => { setError(""); setAuthTab("login"); }}
+              className={`py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                authTab === "login"
+                  ? "bg-white text-black shadow"
+                  : "text-slate-400 hover:text-white"
+              }`}
+            >
+              🔑 Sign In
+            </button>
+            <button
+              type="button"
+              onClick={() => { setError(""); setAuthTab("signup"); }}
+              className={`py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+                authTab === "signup"
+                  ? "bg-emerald-500 text-black shadow"
+                  : "text-emerald-400 hover:text-emerald-300"
+              }`}
+            >
+              ✨ Sign Up
+            </button>
+          </div>
+        )}
+
+        {/* ── ✨ PUBLIC SELF-SIGNUP (STORE + EDUCA MAIL) ── */}
+        {!showChangePassword && authTab === "signup" && (
+          <PublicSignupCard setPage={setPage} onSwitchToLogin={() => setAuthTab("login")} />
+        )}
+
         {/* Error / Cooldown Alert */}
-        {error && (
+        {error && authTab === "login" && (
           <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs flex flex-col gap-1 animate-fadeIn">
             <div className="flex items-center gap-1.5 font-medium">
               <span>⚠️</span>
@@ -349,7 +398,7 @@ export default function Login({ setPage }) {
         )}
 
         {/* Success Alert */}
-        {successMsg && (
+        {successMsg && authTab === "login" && (
           <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 font-medium animate-fadeIn">
             <span>✓</span>
             <span>{successMsg}</span>
@@ -357,7 +406,7 @@ export default function Login({ setPage }) {
         )}
 
         {/* ── 🌟 BUTTON 1: LOGIN WITH EDUCA MAIL (GOOGLE OAUTH STYLE) ── */}
-        {!showChangePassword && (
+        {!showChangePassword && authTab === "login" && (
           <div className="flex flex-col gap-3">
             <button
               type="button"
@@ -381,7 +430,7 @@ export default function Login({ setPage }) {
         )}
 
         {/* ── 📖 NEW USER LOGIN & PASSWORD GUIDE BANNER ── */}
-        {!showChangePassword && (
+        {!showChangePassword && authTab === "login" && (
           <button
             type="button"
             onClick={() => setShowGuideModal(true)}
@@ -394,7 +443,7 @@ export default function Login({ setPage }) {
         )}
 
         {/* ── STANDARD CREDENTIAL LOGIN FORM ── */}
-        {!showChangePassword && (
+        {!showChangePassword && authTab === "login" && (
           <form onSubmit={handleLogin} className="flex flex-col gap-3.5">
             
             {/* Email Field with Focus Animation */}
@@ -768,7 +817,7 @@ export default function Login({ setPage }) {
                   if (res.ok) {
                     if (data.changePasswordRequired) {
                       setShowEducaSSO(false)
-                      setTempUserId(data.userId)
+                      setUserId(data.userId)
                       setShowChangePassword(true)
                     } else if (data.token) {
                       localStorage.setItem("token", data.token)

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import PublicSignupCard from "../components/PublicSignupCard"
 import { useTheme } from "../context/ThemeContext"
 import { getRoleLabel } from "../utils/roleLabels"
 import EducaLogo from "../components/EducaLogo"
@@ -32,6 +33,7 @@ export default function JoinRequest({ setPage }) {
   const [emailExists, setEmailExists] = useState(false)
   const [emailChecking, setEmailChecking] = useState(false)
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
+  const [instantSignupMode, setInstantSignupMode] = useState(() => rawRole.toLowerCase() === "user")
 
   // Auto-save draft on changes
   useEffect(() => {
@@ -112,8 +114,13 @@ export default function JoinRequest({ setPage }) {
           setAllowedRoles(serverAllowed)
           if (serverAllowed.length === 0) {
             setRefError("Is referral link dwara naya account banana abhi Admin ne band kiya hua hai.")
-          } else if (!serverAllowed.includes(lockedRole)) {
-            setLockedRole(serverAllowed[0])
+          } else {
+            if (!serverAllowed.includes(lockedRole)) {
+              setLockedRole(serverAllowed[0])
+            }
+            if (serverAllowed.length === 1 && serverAllowed[0] === "user") {
+              setInstantSignupMode(true)
+            }
           }
         }
       } catch (err) {
@@ -369,7 +376,42 @@ export default function JoinRequest({ setPage }) {
           )}
         </div>
 
+        {/* Instant Customer Sign Up Toggle (Store + EDUCA Mail immediately under referrer) */}
+        <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl border" style={{ background: card.bg, borderColor: card.border }}>
+          <button
+            type="button"
+            onClick={() => setInstantSignupMode(true)}
+            className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              instantSignupMode ? "bg-emerald-600 text-white shadow" : "opacity-65 hover:opacity-100"
+            }`}
+          >
+            ⚡ Instant User Sign Up
+          </button>
+          <button
+            type="button"
+            onClick={() => setInstantSignupMode(false)}
+            className={`py-2 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              !instantSignupMode ? "bg-blue-600 text-white shadow" : "opacity-65 hover:opacity-100"
+            }`}
+          >
+            📋 Partner / DS Request
+          </button>
+        </div>
+
         {/* ── REGISTRATION FORM ── */}
+        {instantSignupMode ? (
+          <div style={{ background: card.bg, border: `1.5px solid ${card.border}`, borderRadius: 20, padding: 22 }}>
+            <div className="mb-3">
+              <h2 style={{ fontSize: 17, fontWeight: 800, color: card.text, margin: 0 }}>
+                Instant EDUCA Store + Mail Sign Up
+              </h2>
+              <p style={{ fontSize: 12, color: card.sub, margin: "3px 0 0" }}>
+                Turant account banega — bina Admin wait ke, direct {referrer?.name} ke niche.
+              </p>
+            </div>
+            <PublicSignupCard setPage={setPage} onSwitchToLogin={() => setPage("login")} />
+          </div>
+        ) : (
         <form onSubmit={handleSubmit}
           style={{ background: card.bg, border: `1.5px solid ${card.border}`, borderRadius: 20, padding: 22, display: "flex", flexDirection: "column", gap: 16, boxShadow: isDark ? "none" : "0 2px 12px #00000008" }}>
 
@@ -485,6 +527,7 @@ export default function JoinRequest({ setPage }) {
             {submitting ? "Submitting..." : "Submit Registration Request →"}
           </button>
         </form>
+        )}
 
         <p style={{ textAlign: "center", fontSize: 11, color: card.sub, margin: 0 }}>
           Already have an account?{" "}

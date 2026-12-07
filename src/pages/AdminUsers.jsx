@@ -450,6 +450,7 @@ export default function AdminUsers() {
             { key: "distributor", label: "Distributors" },
             { key: "super_ds", label: "Super DS" },
             { key: "seller", label: "DS (Sellers)" },
+            { key: "digital_marketing", label: "Digital Marketing" },
             { key: "user", label: "Customers" },
           ].map(r => (
             <button
@@ -545,6 +546,8 @@ export default function AdminUsers() {
                         ? "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30"
                         : user.role === "super_ds"
                         ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30"
+                        : user.role === "digital_marketing"
+                        ? "bg-fuchsia-500/15 text-fuchsia-600 dark:text-fuchsia-300 border-fuchsia-500/30"
                         : user.role === "seller"
                         ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border-emerald-500/30"
                         : "bg-blue-600/15 text-amber-600 dark:text-amber-300 border-blue-500/30"
@@ -606,6 +609,24 @@ export default function AdminUsers() {
               <div className={`pt-3 border-t flex items-center gap-1.5 flex-wrap ${
                 isDark ? "border-white/[0.06]" : "border-stone-100"
               }`}>
+                {/* Quick 1-click Vendor Access Toggle */}
+                {user.role !== "admin" && (
+                  <button
+                    type="button"
+                    onClick={() => toggleUserPermission(user._id, { isVendor: !user.isVendor })}
+                    className={`py-1.5 px-2.5 rounded-lg text-[10.5px] font-black transition-all cursor-pointer border ${
+                      user.isVendor
+                        ? "bg-amber-500/20 text-amber-500 border-amber-500/40 hover:bg-amber-500/30"
+                        : isDark
+                          ? "bg-white/[0.04] text-stone-400 border-white/10 hover:text-amber-300"
+                          : "bg-stone-100 text-stone-600 border-stone-200 hover:bg-amber-50 hover:text-amber-700"
+                    }`}
+                    title="Click to grant or revoke Vendor Panel access for any role"
+                  >
+                    {user.isVendor ? "🛍️ Vendor ON" : "🛍️ Give Vendor"}
+                  </button>
+                )}
+
                 {/* View Details */}
                 <button
                   onClick={() => setSelectedUser(user)}
@@ -730,11 +751,56 @@ export default function AdminUsers() {
                   <CopyBtn text={selectedUser.name} label="System ID" />
                 </div>
               </div>
-              <div className={`flex justify-between py-1 border-b ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
-                <span className={isDark ? "text-stone-400" : "text-stone-500"}>👆 Reports To:</span>
-                <span className="font-bold">
-                  {users.find(u => String(u._id) === String(selectedUser.parentId))?.name || "—"}
-                </span>
+              <div className={`flex flex-col gap-1.5 py-1.5 border-b ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
+                <div className="flex justify-between items-center">
+                  <span className={isDark ? "text-stone-400" : "text-stone-500"}>👆 Reports To:</span>
+                  <span className="font-bold">
+                    {users.find(u => String(u._id) === String(selectedUser.parentId))?.name || "Admin / Root"}
+                  </span>
+                </div>
+                {selectedUser.role !== "admin" && (
+                  <div className="flex items-center gap-1.5 pt-0.5">
+                    <select
+                      defaultValue={selectedUser.parentId || ""}
+                      id={`reassign-parent-${selectedUser._id}`}
+                      className={`flex-1 px-2 py-1 rounded-lg text-[11px] border outline-none ${
+                        isDark ? "bg-[#0d120f] border-white/15 text-white" : "bg-white border-stone-300 text-stone-800"
+                      }`}
+                    >
+                      <option value="">Root / Admin</option>
+                      {users
+                        .filter(u => String(u._id) !== String(selectedUser._id) && !u.isDeleted && !u.isBlocked && ["distributor", "super_ds", "seller", "digital_marketing", "user"].includes(u.role))
+                        .map(u => (
+                          <option key={u._id} value={u._id}>
+                            [{u.role}] {u.fullName || u.name} ({u.name})
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const sel = document.getElementById(`reassign-parent-${selectedUser._id}`)
+                        const newParentId = sel ? sel.value || null : null
+                        try {
+                          const token = localStorage.getItem("token")
+                          const res = await fetch(`${import.meta.env.VITE_API_URL}/admin/change-parent/${selectedUser._id}`, {
+                            method: "PUT",
+                            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                            body: JSON.stringify({ newParentId })
+                          })
+                          const data = await res.json()
+                          if (!res.ok) return alert(data.message || "Reassign failed")
+                          alert(`✅ Re-assigned: ${data.oldName} → ${data.newName}`)
+                          setSelectedUser(null)
+                          await loadUsers()
+                        } catch (e) { alert(e.message) }
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-black cursor-pointer shrink-0"
+                    >
+                      Route / Move
+                    </button>
+                  </div>
+                )}
               </div>
               <div className={`flex justify-between py-1 border-b ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
                 <span className={isDark ? "text-stone-400" : "text-stone-500"}>📱 Active Device:</span>
@@ -827,7 +893,7 @@ export default function AdminUsers() {
                   </label>
                 </div>
                 <p className={`text-[10px] leading-snug ${isDark ? "text-stone-400" : "text-stone-600"}`}>
-                  Admin decide kar sakta hai ki is ID ko hamesha User, DS, Super DS ya Distributor hi rakhna hai (Lock ON karne par self-upgrade aur weekly auto-downgrade band ho jayega).
+                  Admin kisi bhi role (User, DS, Super DS, Distributor) ko direct upgrade/lock kar sakta hai aur Vendor Panel access de sakta hai (Lock ON karne par auto-upgrade/downgrade band rahega).
                 </p>
                 <div className={`pt-2 border-t flex items-center justify-between gap-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
                   <span className="font-bold text-[11px]">Rank (Same ID):</span>

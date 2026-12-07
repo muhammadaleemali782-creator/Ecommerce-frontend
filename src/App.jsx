@@ -66,6 +66,7 @@ const AdminNukeData          = lazy(() => import("./pages/AdminNukeData"))
 const AdminInvoiceSettings   = lazy(() => import("./pages/AdminInvoiceSettings"))
 const AdminServices          = lazy(() => import("./pages/AdminServices"))
 const AdminBannerManagement  = lazy(() => import("./pages/AdminBannerManagement"))
+const DigitalMarketingRouter = lazy(() => import("./pages/DigitalMarketingRouter"))
 
 // ── Contexts ──
 import { StoreProvider, useStore } from "./context/StoreContext"
@@ -73,6 +74,7 @@ import { AuthProvider, useAuth }   from "./context/AuthContext"
 import { NotificationProvider, useNotifications } from "./context/NotificationContext"
 import { ThemeProvider } from "./context/ThemeContext"
 import { useSEO } from "./utils/useSEO"
+import { captureReferralFromUrl } from "./utils/referral"
 
 /* ─── Unauthorized helper ─── */
 const Unauth = () => (
@@ -87,13 +89,15 @@ function AppContent() {
       const pathname = window.location.pathname.toLowerCase().replace(/^\/+|\/+$/g, '')
       if (pathname === "educaveda" || pathname === "educaveda.html") return "educaveda"
       const params = new URLSearchParams(window.location.search)
-      const storeRef = params.get("storeRef") || (params.get("page") === "store" ? params.get("ref") : null)
+      const activeRef = captureReferralFromUrl()
+      const explicitPage = params.get("page")
+      if (explicitPage === "signup" || params.get("mode") === "signup") return "signup"
+      const storeRef = params.get("storeRef") || (explicitPage === "store" ? params.get("ref") : null)
       if (storeRef) {
-        localStorage.setItem("educa_store_consultant", storeRef)
         return "store"
       }
-      if (params.get("ref")) return "join"
-      if (params.get("page")) return params.get("page")
+      if (explicitPage) return explicitPage
+      if (params.get("ref") && activeRef) return "join"
       if (params.get("search") || params.get("category")) return "store"
       const saved = sessionStorage.getItem("active_page") || localStorage.getItem("last_active_page")
       if (saved && !["login", "home"].includes(saved)) {
@@ -168,7 +172,7 @@ function AppContent() {
   /* 🔗 Check if visitor arrived via referral link (e.g. ?ref=DB001) */
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get("ref")) {
+    if (params.get("ref") && !params.get("page") && !params.get("mode")) {
       setPage("join")
     }
   }, [])
@@ -201,6 +205,9 @@ function AppContent() {
 
   const renderPage = () => {
     try {
+      if (loggedIn && role === "digital_marketing") {
+        return <DigitalMarketingRouter setPage={setPage} />
+      }
       switch (page) {
 
         // ── PUBLIC ──
@@ -212,7 +219,13 @@ function AppContent() {
         case "checkout": return <Checkout setPage={setPage} />
         case "orders":   return loggedIn ? <SellerOrders setPage={setPage} /> : <Login setPage={setPage} />
         case "password-help": return <PasswordHelp setPage={setPage} />
-        case "login":    return <Login setPage={setPage} />
+        case "login":    return <Login setPage={setPage} initialMode="login" />
+        case "signup":   return <Login setPage={setPage} initialMode="signup" />
+        case "dm-router": {
+          if (!loggedIn) return <Login setPage={setPage} initialMode="login" />
+          if (!["digital_marketing", "admin"].includes(role)) return <Unauth />
+          return <DigitalMarketingRouter setPage={setPage} />
+        }
         case "join":     return <JoinRequest setPage={setPage} />
 
         // ── COMMON LOGGED-IN ──
@@ -295,6 +308,7 @@ function AppContent() {
         // ── DASHBOARD ──
         case "dashboard":
           if (!loggedIn) return <Login setPage={setPage} />
+          if (role === "digital_marketing") return <DigitalMarketingRouter setPage={setPage} />
           if (role === "seller" || role === "super_ds" || role === "user") return <SellerDashboard setPage={setPage} />
           if (role === "distributor") return <DistributorDashboard setPage={setPage} />
           if (role === "admin") return <Admin setPage={setPage} />

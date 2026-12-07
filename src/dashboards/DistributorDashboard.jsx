@@ -34,6 +34,9 @@ export default function DistributorDashboard({ setPage }) {
   const [roleFilter, setRoleFilter] = useState("all")
   const [search, setSearch]         = useState("")
   const [perfTab, setPerfTab]       = useState("my")  // "my" | "team"
+  const [distUpgradeReqs, setDistUpgradeReqs] = useState([])
+  const [upgradeCooldownDays, setUpgradeCooldownDays] = useState(7)
+  const [upgradeActionBusy, setUpgradeActionBusy] = useState(null)
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768)
@@ -85,7 +88,16 @@ export default function DistributorDashboard({ setPage }) {
         return to
       }).catch(() => [])
 
-    Promise.all([p1, p2, p3]).then(([ords, dl, to]) => {
+    const p4 = fetch(`${import.meta.env.VITE_API_URL}/api/rank/distributor-requests`, { headers: hdr() })
+      .then(r => r.ok ? r.json() : { requests: [] })
+      .then(data => {
+        if (!active) return []
+        setDistUpgradeReqs(Array.isArray(data.requests) ? data.requests : [])
+        if (data.cooldownDays) setUpgradeCooldownDays(data.cooldownDays)
+        return data.requests || []
+      }).catch(() => [])
+
+    Promise.all([p1, p2, p3, p4]).then(([ords, dl, to]) => {
       if (!active) return
       setLoading(false)
       try {
@@ -170,6 +182,37 @@ export default function DistributorDashboard({ setPage }) {
     return mr && ms
   })
 
+  const handleDistUpgradeAction = async (reqId, action) => {
+    if (upgradeActionBusy) return
+    let reason = ""
+    if (action === "reject") {
+      reason = window.prompt(`Reject karne ka reason likhein (user ${upgradeCooldownDays} din baad dobara request bhej payega):`, "")
+      if (reason === null) return
+    }
+    setUpgradeActionBusy(reqId)
+    try {
+      const endpoint = action === "approve"
+        ? `${import.meta.env.VITE_API_URL}/api/rank/distributor-approve/${reqId}`
+        : `${import.meta.env.VITE_API_URL}/api/rank/distributor-reject/${reqId}`
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { ...hdr(), "Content-Type": "application/json" },
+        body: JSON.stringify(action === "reject" ? { reason } : {}),
+      })
+      const data = await res.json()
+      if (!res.ok || !data?.success) {
+        alert(data?.message || "Action failed")
+        return
+      }
+      alert(data.message || "Updated!")
+      setDistUpgradeReqs(prev => prev.filter(r => r._id !== reqId))
+    } catch (e) {
+      alert("Error: " + e.message)
+    } finally {
+      setUpgradeActionBusy(null)
+    }
+  }
+
   const getStatusColor = s => {
     if (s === "confirmed") return { bg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", dot: "bg-emerald-400" }
     if (s === "rejected")  return { bg: "bg-red-500/15 text-red-400 border-red-500/30", dot: "bg-red-400" }
@@ -197,6 +240,7 @@ export default function DistributorDashboard({ setPage }) {
   if (isMobile) {
     const mobileTabs = [
       { key: "overview", label: "Home",   icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
+      { key: "upgrades", label: `Upgrades${distUpgradeReqs.length ? ` (${distUpgradeReqs.length})` : ""}`, icon: "M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" },
       { key: "team",     label: "Team",   icon: "M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" },
       { key: "orders",   label: "Orders", icon: "M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" },
     ]
@@ -534,6 +578,21 @@ export default function DistributorDashboard({ setPage }) {
             </div>
           )}
 
+          {/* Pending Upgrade Approvals Banner (Mobile) */}
+          {distUpgradeReqs.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setTab("upgrades")}
+              className="w-full p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-left flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <div>
+                <div className="text-xs font-black text-amber-400">🏅 {distUpgradeReqs.length} Rank Upgrade Approval Pending!</div>
+                <div className="text-[11px] opacity-80">User → DS / Super DS → Distributor approval review karein</div>
+              </div>
+              <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-black text-[11px] font-black shrink-0">Review →</span>
+            </button>
+          )}
+
           {/* 3. ORDERS TAB */}
           {tab === "orders" && (
             <div className={`p-4 rounded-2xl border space-y-4 ${
@@ -601,6 +660,53 @@ export default function DistributorDashboard({ setPage }) {
             </div>
           )}
 
+          {/* 4. UPGRADES (MOBILE) */}
+          {tab === "upgrades" && (
+            <div className={`p-4 rounded-2xl border space-y-3 ${
+              isDark ? "bg-[#111417] border-white/[0.08]" : "bg-white border-stone-200 shadow-sm"
+            }`}>
+              <div className="text-sm font-black">🏅 Team Rank Upgrade Requests ({distUpgradeReqs.length})</div>
+              {distUpgradeReqs.length === 0 ? (
+                <div className="py-8 text-center text-xs text-stone-400">✅ Abhi koi pending upgrade request nahi hai.</div>
+              ) : (
+                <div className="space-y-2.5">
+                  {distUpgradeReqs.map(r => (
+                    <div key={r._id} className={`p-3.5 rounded-xl border space-y-2 ${
+                      isDark ? "bg-white/[0.03] border-white/10" : "bg-stone-50 border-stone-200"
+                    }`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-xs font-black">{r.requestedBy?.fullName || r.name} ({r.requestedBy?.name})</div>
+                          <div className="text-[11px] text-amber-400 font-bold">
+                            {r.requestedBy?.role} → {r.targetRole === "seller" ? "Direct Seller (DS)" : r.targetRole === "super_ds" ? "Super DS" : "Distributor"} · {r.qualifyingPPC || 0} PPC Order
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={upgradeActionBusy === r._id}
+                          onClick={() => handleDistUpgradeAction(r._id, "approve")}
+                          className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer"
+                        >
+                          ✅ Approve → Admin
+                        </button>
+                        <button
+                          type="button"
+                          disabled={upgradeActionBusy === r._id}
+                          onClick={() => handleDistUpgradeAction(r._id, "reject")}
+                          className="py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-bold cursor-pointer"
+                        >
+                          ❌ Reject
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
         </div>
 
         {/* ── Modern Floating Dock Bottom Nav ── */}
@@ -645,6 +751,7 @@ export default function DistributorDashboard({ setPage }) {
   ══════════════════════════════════════════════════════════ */
   const deskTabs = [
     { key: "overview", label: "📊 Overview" },
+    { key: "upgrades", label: `🏅 Upgrade Approvals${distUpgradeReqs.length ? ` (${distUpgradeReqs.length})` : ""}` },
     { key: "team",     label: "👥 My Network" },
     { key: "orders",   label: "📋 Orders" },
   ]
@@ -737,6 +844,21 @@ export default function DistributorDashboard({ setPage }) {
         {tab === "overview" && (
           <>
             <RankProgressCard setPage={setPage} />
+            {distUpgradeReqs.length > 0 && (
+              <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/35 flex items-center justify-between gap-3">
+                <div>
+                  <div className="text-sm font-black text-amber-400">🏅 {distUpgradeReqs.length} Rank Upgrade Approval Pending!</div>
+                  <div className="text-xs opacity-75">User → DS ya Super DS → Distributor request review karke Admin ko forward karein.</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab("upgrades")}
+                  className="px-4 py-2 rounded-xl bg-amber-500 text-black text-xs font-black cursor-pointer shrink-0"
+                >
+                  Review Now →
+                </button>
+              </div>
+            )}
             {/* 3 Large Stat Cards */}
             <div className="grid grid-cols-3 gap-4">
               {[
@@ -916,6 +1038,59 @@ export default function DistributorDashboard({ setPage }) {
               </div>
             )}
           </>
+        )}
+
+        {/* 2. TEAM / NETWORK */}
+        {tab === "upgrades" && (
+          <div className={`p-6 rounded-3xl border space-y-4 ${
+            isDark ? "bg-[#111417] border-white/[0.08]" : "bg-white border-stone-200 shadow-sm"
+          }`}>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-base font-black">🏅 Stage 1: Team Rank Upgrade Approvals ({distUpgradeReqs.length})</h3>
+                <p className="text-xs opacity-65">Aapke approve karne ke baad Admin final approval dega. Reject karne par member {upgradeCooldownDays} din baad hi dobara apply kar sakega.</p>
+              </div>
+            </div>
+            {distUpgradeReqs.length === 0 ? (
+              <div className="py-10 text-center text-xs text-stone-400">✅ Abhi aapke network me koi pending upgrade request nahi hai.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {distUpgradeReqs.map(r => (
+                  <div key={r._id} className={`p-4 rounded-2xl border space-y-3 ${
+                    isDark ? "bg-white/[0.03] border-white/10" : "bg-stone-50 border-stone-200"
+                  }`}>
+                    <div>
+                      <div className="font-black text-sm">{r.requestedBy?.fullName || r.name} <span className="font-mono text-xs text-emerald-400">({r.requestedBy?.name})</span></div>
+                      <div className="text-xs font-bold text-amber-400 mt-1">
+                        {r.requestedBy?.role} → {r.targetRole === "seller" ? "Direct Seller (DS)" : r.targetRole === "super_ds" ? "Super DS" : "Distributor"}
+                      </div>
+                      <div className="text-[11px] opacity-70 mt-1">
+                        Qualifying Order: <b>{r.qualifyingPPC || 0} PPC</b> {r.qualifyingOrderId?.total ? `(₹${r.qualifyingOrderId.total})` : ""} · {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        disabled={upgradeActionBusy === r._id}
+                        onClick={() => handleDistUpgradeAction(r._id, "approve")}
+                        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer disabled:opacity-50"
+                      >
+                        {upgradeActionBusy === r._id ? "⏳..." : "✅ Approve → Admin"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={upgradeActionBusy === r._id}
+                        onClick={() => handleDistUpgradeAction(r._id, "reject")}
+                        className="py-2 px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/30 text-xs font-bold cursor-pointer disabled:opacity-50"
+                      >
+                        ❌ Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         {/* 2. TEAM / NETWORK */}

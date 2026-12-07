@@ -297,7 +297,9 @@ export function AuthProvider({ children }) {
     setLoggedIn(true)
     localStorage.setItem("user", JSON.stringify(userData))
     localStorage.setItem("token", token)
+    localStorage.removeItem("products")
     localStorage.setItem("auth-change", Date.now())
+    window.dispatchEvent(new Event("storage"))
   }
 
   return (

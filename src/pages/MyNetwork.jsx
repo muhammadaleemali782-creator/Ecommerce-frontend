@@ -53,10 +53,12 @@ function filterTopByRole(node, role) {
   return { ...node, children: (node.children || []).filter(c => c.role === role) }
 }
 
-const ROLE_SORT  = { distributor:0, seller:1, user:2, admin:3 }
-const ROLE_ORDER = { admin:0, distributor:1, seller:2, user:3 }
+const ROLE_SORT  = { distributor:0, super_ds:1, digital_marketing:2, seller:3, user:4, admin:5 }
+const ROLE_ORDER = { admin:0, distributor:1, super_ds:2, digital_marketing:3, seller:4, user:5 }
 const RC = {
-  admin:       { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Admin"       },
+  admin:             { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Admin"       },
+  super_ds:          { bg:"#fffbeb", border:"#d97706", text:"#b45309", dot:"#d97706", label:"Super DS"    },
+  digital_marketing: { bg:"#fdf4ff", border:"#c026d3", text:"#a21caf", dot:"#c026d3", label:"Digital Marketing" },
   distributor: { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Distributor" },
   seller:      { bg:"#eff6ff", border:"#3b82f6", text:"#1d4ed8", dot:"#3b82f6", label:"Seller"      },
   user:        { bg:"#f8fafc", border:"#94a3b8", text:"#475569", dot:"#94a3b8", label:"User"        },
@@ -64,7 +66,9 @@ const RC = {
 const getRC = (r, isDark = false) => {
   if (isDark) {
     const d = {
-      admin:       { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e", label: "Admin" },
+      admin:             { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e", label: "Admin" },
+      super_ds:          { bg: "rgba(217,119,6,0.18)",  border: "#f59e0b", text: "#fbbf24", dot: "#f59e0b", label: "Super DS" },
+      digital_marketing: { bg: "rgba(192,38,211,0.18)", border: "#e879f9", text: "#f0abfc", dot: "#e879f9", label: "Digital Marketing" },
       distributor: { bg: "rgba(16,185,129,0.18)", border: "#10b981", text: "#34d399", dot: "#10b981", label: "Distributor" },
       seller:      { bg: "rgba(59,130,246,0.18)",  border: "#3b82f6", text: "#60a5fa", dot: "#3b82f6", label: "Seller" },
       user:        { bg: "rgba(148,163,184,0.15)", border: "#64748b", text: "#cbd5e1", dot: "#94a3b8", label: "User" },

@@ -12,6 +12,7 @@ export const ROLE_LABELS = {
   admin:       "Admin",
   distributor: "Distributor",
   super_ds:    "Super DS",
+  digital_marketing: "Digital Marketing",
   seller:      "Direct Seller (DS)",
   user:        "User",
 }
@@ -26,6 +27,7 @@ export const getRoleLabelPlural = (role) => {
     admin:       "Admins",
     distributor: "Distributors",
     super_ds:    "Super DS Members",
+    digital_marketing: "Digital Marketing Team",
     seller:      "Direct Sellers (DS)",
     user:        "Users",
   }

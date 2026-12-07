@@ -76,6 +76,12 @@ export default function RankProgressCard({ setPage, compact = false }) {
     bestOrderPPC,
     eligibleForUpgrade,
     pendingRequest,
+    inCooldown,
+    cooldownUntil,
+    cooldownDaysLeft,
+    cooldownReason,
+    requiresDistributorApproval,
+    nearestDistributor,
     weeklyMaintenance,
   } = status
 
@@ -205,11 +211,22 @@ export default function RankProgressCard({ setPage, compact = false }) {
               }`}>
                 🔒 Admin ne aapka rank ({currentRoleLabel}) par fixed/lock rakha hai — auto-upgrade aur downgrade band hain.
               </div>
-            ) : pendingRequest ? (
-              <div className={`px-3 py-2 rounded-xl border text-xs font-black text-center ${
-                isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800"
+            ) : inCooldown ? (
+              <div className={`px-3 py-2.5 rounded-xl border text-xs font-bold space-y-1 ${
+                isDark ? "bg-rose-500/15 border-rose-500/35 text-rose-300" : "bg-rose-50 border-rose-300 text-rose-800"
               }`}>
-                ⏳ Upgrade Request Admin Approval Pending Hai ({pendingRequest.qualifyingPPC} PPC Order)
+                <div>⏳ Cooldown Active — {cooldownDaysLeft} din baad ({new Date(cooldownUntil).toLocaleDateString("en-IN")}) dobara apply karein</div>
+                {cooldownReason && <div className="text-[11px] opacity-80">Reason: {cooldownReason}</div>}
+              </div>
+            ) : pendingRequest ? (
+              <div className={`px-3 py-2.5 rounded-xl border text-xs font-black text-center space-y-0.5 ${
+                isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-300" : "bg-amber-50 border-amber-300 text-amber-800"
+              }`}>
+                <div>
+                  {pendingRequest.approvalStage === "distributor_pending"
+                    ? `⏳ Stage 1: Distributor (${nearestDistributor?.fullName || nearestDistributor?.name || "Distributor"}) Approval Pending (${pendingRequest.qualifyingPPC} PPC)`
+                    : `✅ Distributor Approved → Stage 2: Admin Final Approval Pending (${pendingRequest.qualifyingPPC} PPC)`}
+                </div>
               </div>
             ) : eligibleForUpgrade ? (
               <button
@@ -218,7 +235,7 @@ export default function RankProgressCard({ setPage, compact = false }) {
                 onClick={handleRequestUpgrade}
                 className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
               >
-                {submitting ? "Sending Request..." : `🚀 Push Upgrade Request to ${nextRoleLabel}`}
+                {submitting ? "Sending Request..." : `🚀 Request ${nextRoleLabel}${requiresDistributorApproval ? " (Distributor → Admin)" : " (Admin)"}`}
               </button>
             ) : (
               <div className={`text-[11px] font-semibold px-3 py-2 rounded-xl border ${
