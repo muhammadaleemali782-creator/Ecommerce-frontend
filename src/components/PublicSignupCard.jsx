@@ -2,6 +2,7 @@ import { useState, useEffect } from "react"
 import { useAuth } from "../context/AuthContext"
 import { useTheme } from "../context/ThemeContext"
 import { getActiveReferralCode } from "../utils/referral"
+import TermsSecurityBox from "./TermsSecurityBox"
 
 const EDUCA_MAIL_URL = "https://educa-mail.vercel.app"
 
@@ -29,6 +30,7 @@ export default function PublicSignupCard({ setPage, onSwitchToLogin }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [createdAccount, setCreatedAccount] = useState(null)
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
 
   useEffect(() => {
     fetch(`${import.meta.env.VITE_API_URL}/settings/email-domain`)
@@ -93,6 +95,7 @@ export default function PublicSignupCard({ setPage, onSwitchToLogin }) {
     if (cleanUser && cleanUser.length < 2) return setError("EDUCA Mail username kam se kam 2 letters/digits ka hona chahiye")
     if (cleanPhone.length !== 10) return setError("Kripya 10 digit ka valid mobile number likhein")
     if (cleanPass.length < 4) return setError("Password kam se kam 4 characters ka hona chahiye")
+    if (!termsTelemetry?.termsAccepted) return setError("Terms & Conditions accept karna zaroori hai (phone & location verification ke liye)")
 
     setLoading(true)
     try {
@@ -107,6 +110,8 @@ export default function PublicSignupCard({ setPage, onSwitchToLogin }) {
           address: address.trim(),
           idNumber: showAadhar && idNumber.trim() ? idNumber.trim() : undefined,
           password: cleanPass,
+          termsAccepted: true,
+          securityTelemetry: termsTelemetry,
         }),
       })
       const data = await res.json()
@@ -339,6 +344,13 @@ export default function PublicSignupCard({ setPage, onSwitchToLogin }) {
           />
         )}
       </div>
+
+      <TermsSecurityBox
+        isDark={isDark}
+        value={termsTelemetry}
+        onChange={setTermsTelemetry}
+        contextLabel="New Store & EDUCA Mail ID"
+      />
 
       <button
         type="submit"

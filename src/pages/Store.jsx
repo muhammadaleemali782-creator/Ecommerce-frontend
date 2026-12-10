@@ -338,7 +338,8 @@ export default function Store({ setPage }) {
     return (cart || []).reduce((sum, item) => sum + (Number(item.qty) || 1), 0)
   }, [cart])
 
-  if (user?.role === "vendor") {
+  if (user?.role === "vendor" || user?.role === "digital_marketing") {
+    const isDM = user?.role === "digital_marketing"
     return (
       <div className={`min-h-screen flex items-center justify-center p-6 ${
         isDark ? "bg-[#0d120e] text-white" : "bg-[#fcfbf9] text-stone-900"
@@ -346,19 +347,23 @@ export default function Store({ setPage }) {
         <div className={`max-w-lg w-full p-8 rounded-3xl border text-center space-y-4 ${
           isDark ? "bg-[#111713] border-amber-500/30" : "bg-white border-amber-200 shadow-lg"
         }`}>
-          <div className="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-black uppercase">VENDOR ACCOUNT</div>
+          <div className="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-black uppercase">
+            {isDM ? "DIGITAL MARKETING ACCOUNT" : "VENDOR ACCOUNT"}
+          </div>
           <h2 className="text-xl font-black uppercase tracking-tight text-amber-400">
-            Vendor Ordering Restricted
+            {isDM ? "Digital Marketing Ordering Restricted" : "Vendor Ordering Restricted"}
           </h2>
           <p className={`text-xs leading-relaxed ${isDark ? "text-stone-300" : "text-stone-600"}`}>
-            Vendor account se EDUCA Store me naya order nahi lagaya ja sakta. Aap sirf apne products submit kar sakte hain aur aane wale customer orders ko Vendor Panel se approve/process kar sakte hain.
+            {isDM
+              ? "Digital Marketing account ko EDUCA Store me khud ke liye ya kisi ke liye order lagane ka access nahi hai. Aap sirf DM Router se leads assign kar sakte hain."
+              : "Vendor account se EDUCA Store me naya order nahi lagaya ja sakta. Aap sirf apne products submit kar sakte hain aur aane wale customer orders ko Vendor Panel se approve/process kar sakte hain."}
           </p>
           <button
             type="button"
-            onClick={() => setPage && setPage("vendor-panel")}
+            onClick={() => setPage && setPage(isDM ? "dm-router" : "vendor-panel")}
             className="px-6 py-3 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-black text-xs uppercase tracking-wider cursor-pointer"
           >
-            Go to Vendor Panel
+            {isDM ? "Go to DM Router" : "Go to Vendor Panel"}
           </button>
         </div>
       </div>

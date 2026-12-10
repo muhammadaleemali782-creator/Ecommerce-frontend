@@ -236,7 +236,7 @@ export default function AdminOrders() {
       })
       const data = await res.json()
       if (Array.isArray(data)) {
-        setSellerList(data.filter(u => !u.isDeleted && u.role === "seller"))
+        setSellerList(data.filter(u => !u.isDeleted && ["seller", "super_ds"].includes(u.role)))
       }
     } catch (e) {
       console.error("Load sellers error:", e)
@@ -619,6 +619,24 @@ export default function AdminOrders() {
                           )}
                         </div>
                       )}
+                      {order.securityTelemetry && (order.securityTelemetry.deviceLabel || order.securityTelemetry.locationLabel || order.securityTelemetry.clientIP) && (
+                        <div className="mt-1.5 text-[9.5px] font-mono text-stone-400 space-y-0.5">
+                          {order.securityTelemetry.deviceLabel && (
+                            <div className="text-sky-400 truncate">Phone: {order.securityTelemetry.deviceLabel}</div>
+                          )}
+                          {order.securityTelemetry.locationLabel && (
+                            <div className="text-emerald-400">
+                              Loc: {order.securityTelemetry.locationLabel}
+                              {order.securityTelemetry.mapUrl && (
+                                <a href={order.securityTelemetry.mapUrl} target="_blank" rel="noreferrer" className="ml-1 underline text-sky-400 font-bold">Map</a>
+                              )}
+                            </div>
+                          )}
+                          {order.securityTelemetry.clientIP && (
+                            <div>IP: {order.securityTelemetry.clientIP}</div>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="text-right shrink-0">
                       <div className="font-mono font-black text-base text-emerald-400">
@@ -849,6 +867,25 @@ export default function AdminOrders() {
                                 <div className="text-[9px] text-stone-400 font-normal">
                                   ✉️ {order.userId.email}
                                 </div>
+                              )}
+                            </div>
+                          )}
+
+                          {order.securityTelemetry && (order.securityTelemetry.deviceLabel || order.securityTelemetry.locationLabel || order.securityTelemetry.clientIP) && (
+                            <div className="mt-1.5 text-[9.5px] font-mono text-stone-400 space-y-0.5">
+                              {order.securityTelemetry.deviceLabel && (
+                                <div className="text-sky-400">Phone: {order.securityTelemetry.deviceLabel}</div>
+                              )}
+                              {order.securityTelemetry.locationLabel && (
+                                <div className="text-emerald-400">
+                                  Loc: {order.securityTelemetry.locationLabel}
+                                  {order.securityTelemetry.mapUrl && (
+                                    <a href={order.securityTelemetry.mapUrl} target="_blank" rel="noreferrer" className="ml-1 underline text-sky-400 font-bold">Map</a>
+                                  )}
+                                </div>
+                              )}
+                              {order.securityTelemetry.clientIP && (
+                                <div>IP: {order.securityTelemetry.clientIP}</div>
                               )}
                             </div>
                           )}

@@ -42,6 +42,7 @@ export default function AdminRequestHistory() {
   const [actorFilter, setActorFilter] = useState("")
   const [dateFilter, setDateFilter] = useState("")
   const [search, setSearch] = useState("")
+  const [compactMode, setCompactMode] = useState(false)
 
   const loadHistory = useCallback(async () => {
     try {
@@ -277,15 +278,30 @@ export default function AdminRequestHistory() {
           }`}
         />
 
-        <button
-          type="button"
-          onClick={resetFilters}
-          className={`px-3.5 py-2.5 rounded-xl text-xs font-black border cursor-pointer ${
-            isDark ? "bg-white/[0.05] hover:bg-white/[0.1] border-white/10 text-stone-300" : "bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-800"
-          }`}
-        >
-          Clear Filters ({filteredEvents.length})
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCompactMode((v) => !v)}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-black border cursor-pointer flex-1 sm:flex-none ${
+              compactMode
+                ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-400"
+                : isDark
+                  ? "bg-white/[0.05] hover:bg-white/[0.1] border-white/10 text-stone-300"
+                  : "bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-800"
+            }`}
+          >
+            {compactMode ? "1-Line View: ON" : "1-Line View: OFF"}
+          </button>
+          <button
+            type="button"
+            onClick={resetFilters}
+            className={`px-3.5 py-2.5 rounded-xl text-xs font-black border cursor-pointer ${
+              isDark ? "bg-white/[0.05] hover:bg-white/[0.1] border-white/10 text-stone-300" : "bg-stone-100 hover:bg-stone-200 border-stone-300 text-stone-800"
+            }`}
+          >
+            Clear ({filteredEvents.length})
+          </button>
+        </div>
       </div>
 
       {/* Timeline */}
@@ -300,12 +316,61 @@ export default function AdminRequestHistory() {
           <div className="text-2xl mb-1">{"\u{1F4DC}"}</div>
           <div className="text-sm font-bold">No audit entries match current filters</div>
         </div>
+      ) : compactMode ? (
+        <div className={`rounded-2xl border overflow-hidden divide-y ${
+          isDark ? "bg-[#111713] border-white/[0.08] divide-white/[0.06]" : "bg-white border-stone-200 divide-stone-100"
+        }`}>
+          {filteredEvents.map((ev) => {
+            const beforeText = formatSnapshot(ev.before)
+            const afterText = formatSnapshot(ev.after)
+            const tel = ev.meta?.securityTelemetry || ev.meta || {}
+            const dt = ev.date
+              ? new Date(ev.date).toLocaleString("en-IN", {
+                  timeZone: "Asia/Kolkata",
+                  day: "2-digit",
+                  month: "short",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                  hour12: true,
+                })
+              : "-"
+            return (
+              <div key={ev.id} className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+                <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <span className="text-stone-400 shrink-0">{dt}</span>
+                  <span className={`font-bold shrink-0 ${ev.isSuspicious ? "text-red-400" : "text-sky-400"}`}>
+                    [{ev.actorName || ev.actorType}]
+                  </span>
+                  <span className={`truncate ${isDark ? "text-stone-100" : "text-stone-900"}`}>
+                    {ev.summary}
+                  </span>
+                  {(beforeText || afterText) && (
+                    <span className="text-emerald-400 shrink-0">
+                      ({beforeText || "-"} {"->"} {afterText || "-"})
+                    </span>
+                  )}
+                  {(tel.deviceLabel || tel.locationLabel) && (
+                    <span className="text-[10px] text-amber-400 shrink-0">
+                      {tel.deviceModel || tel.deviceLabel}{tel.locationLabel ? ` | ${tel.locationLabel}` : ""}
+                    </span>
+                  )}
+                </div>
+                {(ev.amountRupees > 0 || ev.amountPPC > 0) && (
+                  <span className="text-emerald-400 font-black shrink-0">
+                    {ev.amountRupees > 0 ? `Rs.${Number(ev.amountRupees).toLocaleString("en-IN")}` : `${ev.amountPPC} PPC`}
+                  </span>
+                )}
+              </div>
+            )
+          })}
+        </div>
       ) : (
         <div className="space-y-2.5">
           {filteredEvents.map((ev) => {
             const actor = actorBadgeMeta(ev.actorType, ev.isSuspicious)
             const beforeText = formatSnapshot(ev.before)
             const afterText = formatSnapshot(ev.after)
+            const tel = ev.meta?.securityTelemetry || (ev.meta?.deviceLabel || ev.meta?.locationLabel || ev.meta?.clientIP ? ev.meta : null)
             const leftBorder = ev.isSuspicious
               ? "border-l-4 border-l-red-500"
               : ev.actorType === "ai_or_db_script"
@@ -385,7 +450,7 @@ export default function AdminRequestHistory() {
                   </div>
                 </div>
 
-                {(beforeText || afterText || ev.meta?.utrNumber || ev.meta?.adminNote) && (
+                {(beforeText || afterText || ev.meta?.utrNumber || ev.meta?.adminNote || tel) && (
                   <div className={`pt-2 border-t text-[11px] font-mono flex flex-wrap gap-x-4 gap-y-1 ${
                     isDark ? "border-white/[0.06] text-stone-400" : "border-stone-100 text-stone-600"
                   }`}>
@@ -393,6 +458,16 @@ export default function AdminRequestHistory() {
                     {afterText && <span>After: <b className={isDark ? "text-emerald-400" : "text-emerald-700"}>{afterText}</b></span>}
                     {ev.meta?.utrNumber && <span>UTR: <b className="text-amber-400">{ev.meta.utrNumber}</b></span>}
                     {ev.meta?.adminNote && <span>Note: {ev.meta.adminNote}</span>}
+                    {tel?.deviceLabel && <span>Phone: <b className="text-sky-400">{tel.deviceLabel}</b></span>}
+                    {tel?.locationLabel && (
+                      <span>
+                        Loc: <b className="text-emerald-400">{tel.locationLabel}</b>
+                        {tel.mapUrl && (
+                          <a href={tel.mapUrl} target="_blank" rel="noreferrer" className="ml-1 underline text-sky-400 font-bold">Map</a>
+                        )}
+                      </span>
+                    )}
+                    {tel?.clientIP && <span>IP: <b>{tel.clientIP}</b></span>}
                   </div>
                 )}
               </div>

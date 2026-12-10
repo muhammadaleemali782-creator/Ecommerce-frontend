@@ -3,6 +3,7 @@ import { useStore } from "../context/StoreContext"
 import { useAuth } from "../context/AuthContext"
 import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../utils/formDraftManager"
 import DraftBanner from "../components/DraftBanner"
+import TermsSecurityBox from "../components/TermsSecurityBox"
 
 /* ── Role config ── */
 const RC = {
@@ -35,22 +36,27 @@ function NetworkPicker({ downline, selected, onSelect, callerRole }) {
   // Distributor ke liye: sirf seller + user dikhao, distributor grey (disabled)
   const isDistributorCaller = callerRole === "distributor"
 
+  const selectableDownline = useMemo(
+    () => downline.filter(d => !["digital_marketing", "vendor", "admin", "semi_admin"].includes(d.role)),
+    [downline]
+  )
+
   const tabs = useMemo(() => {
     // Distributor caller ke liye tabs mein distributor mat dikhao
-    const roles = [...new Set(downline.map(d => d.role))]
+    const roles = [...new Set(selectableDownline.map(d => d.role))]
       .filter(r => isDistributorCaller ? r !== "distributor" : true)
       .sort((a,b) => (ROLE_SORT[a]??9)-(ROLE_SORT[b]??9))
-    return [{ key:"all", label:"Sabhi", count: downline.filter(d => isDistributorCaller ? d.role !== "distributor" : true).length },
-      ...roles.map(r => ({ key:r, label: getRC(r).label+"s", count: downline.filter(d=>d.role===r).length }))
+    return [{ key:"all", label:"Sabhi", count: selectableDownline.filter(d => isDistributorCaller ? d.role !== "distributor" : true).length },
+      ...roles.map(r => ({ key:r, label: getRC(r).label+"s", count: selectableDownline.filter(d=>d.role===r).length }))
     ]
-  }, [downline, isDistributorCaller])
+  }, [selectableDownline, isDistributorCaller])
 
   const shown = useMemo(() => {
     const q = search.toLowerCase()
-    return downline
+    return selectableDownline
       .filter(d => (filter==="all" || d.role===filter) && (!q || d.name.toLowerCase().includes(q)))
       .sort((a,b) => (ROLE_SORT[a.role]??9)-(ROLE_SORT[b.role]??9) || a.level-b.level)
-  }, [downline, filter, search])
+  }, [selectableDownline, filter, search])
 
   if (downline.length === 0) {
     return <div style={{ padding:"16px", textAlign:"center", color:"#94a3b8", fontSize:13 }}>Aapke neeche koi user nahi hai</div>
@@ -155,6 +161,7 @@ export default function Checkout({ setPage }) {
   const [address, setAddress] = useState(draft.address || "")
   const [itemDiscounts, setItemDiscounts] = useState({})
   const [loading, setLoading] = useState(false)
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
 
   useEffect(() => {
@@ -272,6 +279,10 @@ export default function Checkout({ setPage }) {
   const placeOrder = async () => {
     if (!name || !phone || !address) { alert("Sab fields fill karo"); return }
     if (!cart || cart.length === 0) { alert("Cart empty hai"); return }
+    if (!termsTelemetry?.termsAccepted) {
+      alert("Terms & Conditions accept karna zaroori hai (phone model & location verification ke liye).")
+      return
+    }
 
     setLoading(true)
     try {
@@ -293,6 +304,8 @@ export default function Checkout({ setPage }) {
         subtotal,
         discountTotal,
         total,
+        termsAccepted: true,
+        securityTelemetry: termsTelemetry,
         ...(onBehalfOf ? { onBehalfOfId: onBehalfOf._id } : {})
       }
 
@@ -303,17 +316,17 @@ export default function Checkout({ setPage }) {
       })
 
       const data = await res.json()
-      if (!res.ok) { alert(data.message || "Order failed"); return }
+      if (!res.ok) { alert(data.message || data.msg || "Order failed"); return }
 
       clearFormDraft(DRAFT_KEY)
       setHasRestoredDraft(false)
+      setTermsTelemetry(null)
       clearCart()
-      // ✅ Role-based redirect to correct orders page
       const role = user?.role
       if (role === "seller" || role === "super_ds") setPage("seller-orders")
       else if (role === "distributor") setPage("distributor-orders")
       else if (role === "admin")   setPage("admin-orders")
-      else                         setPage("seller-orders") // user/fallback
+      else                         setPage("seller-orders")
     } catch (err) {
       alert("Order place karne mein error: " + err.message)
     } finally {
@@ -321,18 +334,23 @@ export default function Checkout({ setPage }) {
     }
   }
 
-  if (user?.role === "vendor") {
+  if (user?.role === "vendor" || user?.role === "digital_marketing") {
+    const isDM = user?.role === "digital_marketing"
     return (
       <div style={{ maxWidth:520, margin:"0 auto", background:"#fff", borderRadius:16, padding:32, textAlign:"center", boxShadow:"0 4px 24px rgba(0,0,0,0.08)" }}>
-        <h2 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>Vendor Checkout Restricted</h2>
+        <h2 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>
+          {isDM ? "Digital Marketing Checkout Restricted" : "Vendor Checkout Restricted"}
+        </h2>
         <p style={{ fontSize:13, color:"#475569", marginBottom:16 }}>
-          Vendor accounts cannot place customer/self orders. Please manage your incoming product orders inside Vendor Panel.
+          {isDM
+            ? "Digital Marketing accounts cannot place customer or self orders. Use DM Router to assign users."
+            : "Vendor accounts cannot place customer/self orders. Please manage your incoming product orders inside Vendor Panel."}
         </p>
         <button
-          onClick={() => setPage && setPage("vendor-panel")}
+          onClick={() => setPage && setPage(isDM ? "dm-router" : "vendor-panel")}
           style={{ background:"#0f766e", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", fontWeight:700, fontSize:13, cursor:"pointer" }}
         >
-          Open Vendor Panel
+          {isDM ? "Open DM Router" : "Open Vendor Panel"}
         </button>
       </div>
     )
@@ -513,6 +531,14 @@ export default function Checkout({ setPage }) {
                 ⚠️ Yeh order <strong>{user?.name || "aap"}</strong> ({user?.role}) ne <strong>{onBehalfOf.name}</strong> ({onBehalfOf.role}) ki taraf se lagaya hai
               </div>
             )}
+          </div>
+
+          <div style={{ marginBottom: 14 }}>
+            <TermsSecurityBox
+              value={termsTelemetry}
+              onChange={setTermsTelemetry}
+              contextLabel="Store Order"
+            />
           </div>
 
           {/* Place Order Button */}

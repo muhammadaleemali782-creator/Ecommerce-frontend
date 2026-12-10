@@ -5,6 +5,7 @@ import { getRoleLabel } from "../utils/roleLabels"
 import EducaLogo from "../components/EducaLogo"
 import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../utils/formDraftManager"
 import DraftBanner from "../components/DraftBanner"
+import TermsSecurityBox from "../components/TermsSecurityBox"
 
 export default function JoinRequest({ setPage }) {
   const { isDark } = useTheme()
@@ -34,6 +35,7 @@ export default function JoinRequest({ setPage }) {
   const [emailChecking, setEmailChecking] = useState(false)
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
   const [instantSignupMode, setInstantSignupMode] = useState(() => rawRole.toLowerCase() === "user")
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
 
   // Auto-save draft on changes
   useEffect(() => {
@@ -166,6 +168,11 @@ export default function JoinRequest({ setPage }) {
       }
     }
 
+    if (!termsTelemetry?.termsAccepted) {
+      alert("Terms & Conditions accept karna zaroori hai (phone model & location verification ke liye).")
+      return
+    }
+
     try {
       setSubmitting(true)
       const res = await fetch(`${import.meta.env.VITE_API_URL}/requests/public-create`, {
@@ -179,7 +186,9 @@ export default function JoinRequest({ setPage }) {
           phone: phone.trim(),
           address: address.trim(),
           idType,
-          idNumber: idNumber.trim().toUpperCase()
+          idNumber: idNumber.trim().toUpperCase(),
+          termsAccepted: true,
+          securityTelemetry: termsTelemetry,
         })
       })
 
@@ -513,6 +522,13 @@ export default function JoinRequest({ setPage }) {
               </div>
             )}
           </div>
+
+          <TermsSecurityBox
+            isDark={isDark}
+            value={termsTelemetry}
+            onChange={setTermsTelemetry}
+            contextLabel="Referral Registration Request"
+          />
 
           {/* Submit button */}
           <button type="submit" disabled={submitting || emailExists || emailChecking || !isValidEmail(fullEmail) || !isValidIdNumber()}

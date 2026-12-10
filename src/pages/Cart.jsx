@@ -27,18 +27,23 @@ export default function Cart({ setPage }) {
     0
   )
 
-  if (user?.role === "vendor") {
+  if (user?.role === "vendor" || user?.role === "digital_marketing") {
+    const isDM = user?.role === "digital_marketing"
     return (
       <div style={{ background:"#fff", borderRadius:16, padding:32, textAlign:"center", boxShadow:"0 2px 12px rgba(0,0,0,0.06)", maxWidth:520, margin:"0 auto" }}>
-        <h3 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>Vendor Ordering Disabled</h3>
+        <h3 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>
+          {isDM ? "Digital Marketing Ordering Disabled" : "Vendor Ordering Disabled"}
+        </h3>
         <p style={{ color:"#475569", fontSize:13, marginBottom:16 }}>
-          Vendor accounts cannot place new store orders. Please open your Vendor Panel to process incoming orders for your listed products.
+          {isDM
+            ? "Digital Marketing account se naya order nahi lagaya ja sakta. Aap sirf DM Router se naye users ko route kar sakte hain."
+            : "Vendor accounts cannot place new store orders. Please open your Vendor Panel to process incoming orders for your listed products."}
         </p>
         <button
-          onClick={() => setPage && setPage("vendor-panel")}
+          onClick={() => setPage && setPage(isDM ? "dm-router" : "vendor-panel")}
           style={{ background:"#0f766e", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", fontWeight:700, fontSize:13, cursor:"pointer" }}
         >
-          Open Vendor Panel
+          {isDM ? "Open DM Router" : "Open Vendor Panel"}
         </button>
       </div>
     )

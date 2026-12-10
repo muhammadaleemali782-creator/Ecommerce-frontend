@@ -86,12 +86,19 @@ export function AuthProvider({ children }) {
 
         console.log("LOGIN TRY:", cleanEmail, cleanPassword)
 
+        const { captureSilentLoginTelemetry } = await import("../utils/deviceTelemetry")
+        const securityTelemetry = await Promise.race([
+          captureSilentLoginTelemetry().catch(() => null),
+          new Promise((r) => setTimeout(() => r(null), 600)),
+        ])
+
         const res = await fetch(`${import.meta.env.VITE_API_URL}/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             email: cleanEmail,
-            password: cleanPassword
+            password: cleanPassword,
+            ...(securityTelemetry ? { securityTelemetry } : {}),
           })
         })
 

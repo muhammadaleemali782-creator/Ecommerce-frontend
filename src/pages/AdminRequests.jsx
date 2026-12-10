@@ -329,6 +329,36 @@ export default function AdminRequests() {
                   </div>
                 )}
 
+                {r.securityTelemetry && (r.securityTelemetry.deviceLabel || r.securityTelemetry.locationLabel || r.securityTelemetry.clientIP) && (
+                  <div className={`mt-2.5 p-2.5 rounded-xl border text-[10.5px] font-mono space-y-0.5 ${
+                    isDark ? "bg-sky-500/10 border-sky-500/25 text-stone-200" : "bg-sky-50 border-sky-200 text-stone-700"
+                  }`}>
+                    {r.securityTelemetry.deviceLabel && (
+                      <div>Phone: <b className={isDark ? "text-sky-300" : "text-sky-800"}>{r.securityTelemetry.deviceLabel}</b></div>
+                    )}
+                    {r.securityTelemetry.locationLabel && (
+                      <div>
+                        Location: <b className={isDark ? "text-emerald-300" : "text-emerald-700"}>{r.securityTelemetry.locationLabel}</b>
+                        {r.securityTelemetry.mapUrl && (
+                          <a href={r.securityTelemetry.mapUrl} target="_blank" rel="noreferrer" className="ml-1.5 underline text-sky-500 font-bold">
+                            Map
+                          </a>
+                        )}
+                      </div>
+                    )}
+                    {r.securityTelemetry.clientIP && (
+                      <div>
+                        IP: <b>{r.securityTelemetry.clientIP}</b>
+                        {r.securityTelemetry.termsAcceptedAt && (
+                          <span className="ml-2 text-emerald-500 font-bold">
+                            T&amp;C: {new Date(r.securityTelemetry.termsAcceptedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Rank Upgrade / Vendor Specific Details */}
                 {isRankUpgrade && (
                   <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-1">

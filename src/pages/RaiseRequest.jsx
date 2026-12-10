@@ -5,6 +5,7 @@ import { useTheme } from "../context/ThemeContext"
 import { getRoleLabel } from "../utils/roleLabels"
 import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../utils/formDraftManager"
 import DraftBanner from "../components/DraftBanner"
+import TermsSecurityBox from "../components/TermsSecurityBox"
 
 /* ── Role config ── */
 const RC = {
@@ -186,6 +187,7 @@ export default function RaiseUserRequest({ setPage }) {
   const [onBehalfOf, setOnBehalfOf]   = useState(null)
   const [downline, setDownline]       = useState([])
   const [downlineLoading, setDownlineLoading] = useState(false)
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
 
   // Referral role selector (respects per-user permissions from Admin)
   const filterByPerm = (roles) => roles.filter(r => {
@@ -316,6 +318,10 @@ export default function RaiseUserRequest({ setPage }) {
       const chkData = await chkRes.json()
       if (chkData.exists) { alert("❌ Email already registered!"); setEmailExists(true); return }
     } catch { alert("Email check failed"); return }
+    if (!termsTelemetry?.termsAccepted) {
+      alert("Terms & Conditions accept karna zaroori hai (phone model & location verification ke liye).")
+      return
+    }
     try {
       setLoading(true)
       const token = localStorage.getItem("token")
@@ -328,13 +334,16 @@ export default function RaiseUserRequest({ setPage }) {
           category: category.trim(),
           requestedForId: onBehalfOf?._id || null,
           productIds: user?.role === "admin" ? productIds : [],
-          assignAllProducts: user?.role === "admin" ? assignAllProducts : false
+          assignAllProducts: user?.role === "admin" ? assignAllProducts : false,
+          termsAccepted: true,
+          securityTelemetry: termsTelemetry,
         })
       })
       const data = await res.json()
       if (!res.ok) { alert(data.message || "Error"); return }
       clearFormDraft(DRAFT_KEY)
       setHasRestoredDraft(false)
+      setTermsTelemetry(null)
       alert("Request sent to Admin ✅")
       setEmailName(""); setFreeEmail(""); setEmailExists(false)
       setName(""); setPhone(""); setAddress("")
@@ -722,6 +731,13 @@ export default function RaiseUserRequest({ setPage }) {
           )}
 
           {/* ── SUBMIT ── */}
+          <TermsSecurityBox
+            isDark={isDark}
+            value={termsTelemetry}
+            onChange={setTermsTelemetry}
+            contextLabel="New Member / ID Request"
+          />
+
           <button type="submit" disabled={isDisabled}
             style={{ width:"100%", padding:"13px 0", borderRadius:12, border:"none", fontWeight:800, fontSize:14, letterSpacing:"0.02em",
               cursor: isDisabled ? "not-allowed" : "pointer", transition:"all 0.2s",

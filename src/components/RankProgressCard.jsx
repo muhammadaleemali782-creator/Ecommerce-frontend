@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react"
 import { useTheme } from "../context/ThemeContext"
 import { useAuth } from "../context/AuthContext"
+import TermsSecurityBox from "./TermsSecurityBox"
 
 const API = import.meta.env.VITE_API_URL
 
@@ -11,6 +12,7 @@ export default function RankProgressCard({ setPage, compact = false }) {
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [msg, setMsg] = useState(null)
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
 
   const loadRankStatus = useCallback(async () => {
     try {
@@ -35,6 +37,10 @@ export default function RankProgressCard({ setPage, compact = false }) {
   }, [loadRankStatus])
 
   const handleRequestUpgrade = async () => {
+    if (!termsTelemetry?.termsAccepted) {
+      setMsg({ type: "error", text: "Pehle Terms & Conditions accept karein (phone & location verification ke liye)." })
+      return
+    }
     setSubmitting(true)
     setMsg(null)
     try {
@@ -45,6 +51,10 @@ export default function RankProgressCard({ setPage, compact = false }) {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
+        body: JSON.stringify({
+          termsAccepted: true,
+          securityTelemetry: termsTelemetry,
+        }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -229,14 +239,22 @@ export default function RankProgressCard({ setPage, compact = false }) {
                 </div>
               </div>
             ) : eligibleForUpgrade ? (
-              <button
-                type="button"
-                disabled={submitting}
-                onClick={handleRequestUpgrade}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
-              >
+              <div className="space-y-2.5">
+                <TermsSecurityBox
+                  isDark={isDark}
+                  value={termsTelemetry}
+                  onChange={setTermsTelemetry}
+                  contextLabel="Rank & ID Upgrade"
+                />
+                <button
+                  type="button"
+                  disabled={submitting}
+                  onClick={handleRequestUpgrade}
+                  className="w-full py-2.5 px-4 rounded-xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-lg shadow-emerald-500/20 hover:brightness-110 active:scale-[0.99] transition-all cursor-pointer disabled:opacity-60"
+                >
                 {submitting ? "Sending Request..." : `🚀 Request ${nextRoleLabel}${requiresDistributorApproval ? " (Distributor → Admin)" : " (Admin)"}`}
-              </button>
+                </button>
+              </div>
             ) : (
               <div className={`text-[11px] font-semibold px-3 py-2 rounded-xl border ${
                 isDark ? "bg-white/[0.03] border-white/[0.06] text-stone-400" : "bg-stone-50 border-stone-200 text-stone-500"

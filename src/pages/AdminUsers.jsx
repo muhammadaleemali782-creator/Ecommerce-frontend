@@ -43,6 +43,34 @@ export default function AdminUsers() {
   const [tab, setTab] = useState("active") // "active" | "deleted"
   const [refreshKey, setRefreshKey] = useState(0)
   const [editModal, setEditModal] = useState(null) // user object being edited
+  const [userJourney, setUserJourney] = useState({ loading: false, items: [], createdBy: null })
+
+  useEffect(() => {
+    if (!selectedUser?._id) {
+      setUserJourney({ loading: false, items: [], createdBy: null })
+      return
+    }
+    let cancelled = false
+    setUserJourney({ loading: true, items: [], createdBy: null })
+    const token = localStorage.getItem("token")
+    fetch(`${import.meta.env.VITE_API_URL}/requests/user-journey/${selectedUser._id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((r) => r.json())
+      .then((d) => {
+        if (!cancelled && d?.success) {
+          setUserJourney({ loading: false, items: d.journey || [], createdBy: d.createdBy || null })
+        } else if (!cancelled) {
+          setUserJourney({ loading: false, items: [], createdBy: null })
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setUserJourney({ loading: false, items: [], createdBy: null })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedUser?._id])
   const [editForm, setEditForm] = useState({ fullName: "", name: "", phone: "", address: "" })
   const [editSaving, setEditSaving] = useState(false)
 
@@ -806,7 +834,7 @@ export default function AdminUsers() {
                           })
                           const data = await res.json()
                           if (!res.ok) return alert(data.message || "Reassign failed")
-                          alert(`✅ Re-assigned: ${data.oldName} → ${data.newName}`)
+                          alert(`Re-assigned: ${data.oldName} -> ${data.newName}`)
                           setSelectedUser(null)
                           await loadUsers()
                         } catch (e) { alert(e.message) }
@@ -818,6 +846,35 @@ export default function AdminUsers() {
                   </div>
                 )}
               </div>
+              <div className={`flex justify-between py-1 border-b gap-2 ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
+                <span className={isDark ? "text-stone-400" : "text-stone-500"}>Created By:</span>
+                <span className="font-bold text-amber-400 text-right">
+                  {userJourney.createdBy?.label || (selectedUser.createdByName ? `${selectedUser.createdByName} (${selectedUser.createdByRole || "member"})` : (parentMap.get(String(selectedUser.parentId))?.name || "System / Admin"))}
+                </span>
+              </div>
+              <div className={`flex justify-between py-1 border-b gap-2 ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
+                <span className={isDark ? "text-stone-400" : "text-stone-500"}>Live Location:</span>
+                <span className="font-bold text-emerald-400 text-right">
+                  {selectedUser.lastLocation ? (
+                    <>
+                      {selectedUser.lastLocation}
+                      {selectedUser.lastLocationMapUrl && (
+                        <a href={selectedUser.lastLocationMapUrl} target="_blank" rel="noreferrer" className="ml-1.5 underline text-sky-400">
+                          Map
+                        </a>
+                      )}
+                    </>
+                  ) : "-"}
+                </span>
+              </div>
+              {selectedUser.termsAcceptedAt && (
+                <div className={`flex justify-between py-1 border-b gap-2 ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
+                  <span className={isDark ? "text-stone-400" : "text-stone-500"}>T&amp;C Accepted:</span>
+                  <span className="font-mono text-[11px] text-emerald-400">
+                    {new Date(selectedUser.termsAcceptedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  </span>
+                </div>
+              )}
               <div className={`flex justify-between py-1 border-b ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
                 <span className={isDark ? "text-stone-400" : "text-stone-500"}>📱 Active Device:</span>
                 <span className="font-bold text-sky-500">{selectedUser.lastActiveDevice || "Android / iOS Device"}</span>
@@ -857,6 +914,75 @@ export default function AdminUsers() {
             </div>
 
             <div className="space-y-3 mt-3 md:mt-0">
+              {/* 1-Line Account Lifecycle Journey */}
+              <div className={`p-3.5 rounded-2xl border space-y-2 text-xs ${
+                isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
+              }`}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className={`text-[10px] font-mono font-black uppercase ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>
+                    Account Lifecycle Journey (1-Line History)
+                  </span>
+                  <span className="text-[10px] font-mono text-stone-400">{userJourney.items.length} events</span>
+                </div>
+                {userJourney.loading ? (
+                  <div className="text-[11px] font-mono text-stone-400">Loading timeline...</div>
+                ) : userJourney.items.length === 0 ? (
+                  <div className="text-[11px] font-mono text-stone-400">No timeline events recorded yet.</div>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-1.5 pr-1">
+                    {userJourney.items.map((ev) => {
+                      const dt = ev.timestamp
+                        ? new Date(ev.timestamp).toLocaleString("en-IN", {
+                            timeZone: "Asia/Kolkata",
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                            hour12: true,
+                          })
+                        : "-"
+                      return (
+                        <div
+                          key={ev.id}
+                          className={`px-2.5 py-1.5 rounded-lg border text-[10.5px] font-mono space-y-0.5 ${
+                            ev.kind === "alert"
+                              ? "bg-red-500/10 border-red-500/30 text-red-300"
+                              : isDark
+                                ? "bg-white/[0.03] border-white/[0.06] text-stone-200"
+                                : "bg-white border-stone-200 text-stone-800"
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="text-stone-400 shrink-0">{dt}</span>
+                            <span className="text-amber-400 font-bold shrink-0">[{ev.actor}]</span>
+                            <span className="font-semibold">{ev.summary}</span>
+                            {ev.before && ev.after && (
+                              <span className="text-emerald-400">
+                                ({ev.before} {"->"} {ev.after})
+                              </span>
+                            )}
+                          </div>
+                          {ev.telemetry && (ev.telemetry.deviceLabel || ev.telemetry.locationLabel || ev.telemetry.clientIP) && (
+                            <div className="text-[9.5px] text-sky-400 flex flex-wrap gap-x-2">
+                              {ev.telemetry.deviceLabel && <span>Phone: {ev.telemetry.deviceLabel}</span>}
+                              {ev.telemetry.locationLabel && (
+                                <span>
+                                  Loc: {ev.telemetry.locationLabel}
+                                  {ev.telemetry.mapUrl && (
+                                    <a href={ev.telemetry.mapUrl} target="_blank" rel="noreferrer" className="ml-1 underline font-bold">Map</a>
+                                  )}
+                                </span>
+                              )}
+                              {ev.telemetry.clientIP && <span>IP: {ev.telemetry.clientIP}</span>}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
+              </div>
+
             {/* Unlock Security Button if locked */}
             {((selectedUser.lockUntil && new Date(selectedUser.lockUntil) > new Date()) || selectedUser.isDormantLocked) && (
               <button

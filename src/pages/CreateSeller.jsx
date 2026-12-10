@@ -4,6 +4,7 @@ import { useStore } from "../context/StoreContext"
 import ProductAssignSection from "../components/ProductAssignSection"
 import { saveFormDraft, getFormDraft, clearFormDraft, hasFormDraft } from "../utils/formDraftManager"
 import DraftBanner from "../components/DraftBanner"
+import TermsSecurityBox from "../components/TermsSecurityBox"
 
 export default function CreateSeller() {
 
@@ -20,6 +21,7 @@ export default function CreateSeller() {
   const [role, setRole] = useState(() => (user?.role === "admin" ? (draft.role || "seller") : "user"))
   const [category, setCategory] = useState(draft.category || "")
   const [hasRestoredDraft, setHasRestoredDraft] = useState(() => hasFormDraft(DRAFT_KEY))
+  const [termsTelemetry, setTermsTelemetry] = useState(null)
 
   // Auto-save draft
   useEffect(() => {
@@ -92,6 +94,11 @@ export default function CreateSeller() {
       }
     }
 
+    if (user?.role !== "admin" && user?.role !== "semi_admin" && !termsTelemetry?.termsAccepted) {
+      alert("Terms & Conditions accept karna zaroori hai (phone model & location verification ke liye).")
+      return
+    }
+
     try {
       setLoading(true)
 
@@ -101,7 +108,6 @@ export default function CreateSeller() {
         return
       }
 
-      /* 🔥 ensure product ids array */
       const cleanProducts = assignedProducts.map(id => String(id))
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/users/create`, {
@@ -119,6 +125,8 @@ export default function CreateSeller() {
           password,
           role,
           category: category.trim(),
+          termsAccepted: Boolean(termsTelemetry?.termsAccepted),
+          securityTelemetry: termsTelemetry || undefined,
           assignedProducts: cleanProducts   // 🔥 important fix
         })
       })
@@ -142,6 +150,7 @@ export default function CreateSeller() {
       setPassword("")
       setCategory("")
       setAssignedProducts([])
+      setTermsTelemetry(null)
 
     } catch (err) {
       alert("Something went wrong")
@@ -257,6 +266,14 @@ export default function CreateSeller() {
         {(role === "seller" || role === "distributor") && (
           <ProductAssignSection onChange={setAssignedProducts} />
         )}
+
+        <div className="mt-3">
+          <TermsSecurityBox
+            value={termsTelemetry}
+            onChange={setTermsTelemetry}
+            contextLabel={user?.role === "admin" || user?.role === "semi_admin" ? "Member Creation (Optional)" : "New Member Creation"}
+          />
+        </div>
 
         <button
           type="submit"
