@@ -74,7 +74,29 @@ export default function AdminPPCSettings() {
 
       if (compRes && compRes.ok) {
         const compData = await compRes.json()
-        if (compData?.success) setCompanyAccount(compData)
+        if (compData?.success) {
+          const groupedMap = new Map()
+          const groupedLedger = []
+          for (const item of (compData.ledger || [])) {
+            const ordId = item.orderId?._id || item.orderId
+            if (ordId) {
+              const k = String(ordId)
+              const prev = groupedMap.get(k)
+              if (!prev) {
+                const entry = { ...item, slotCount: 1, positionType: `Order #${k.slice(-6)} (1 slot)` }
+                groupedMap.set(k, entry)
+                groupedLedger.push(entry)
+              } else {
+                prev.rupeeValue = Math.round(((prev.rupeeValue || 0) + (item.rupeeValue || 0)) * 100) / 100
+                prev.slotCount += 1
+                prev.positionType = `Order #${k.slice(-6)} (${prev.slotCount} unclaimed slots)`
+              }
+            } else {
+              groupedLedger.push(item)
+            }
+          }
+          setCompanyAccount({ ...compData, ledger: groupedLedger })
+        }
       }
       
       if (res.ok) {

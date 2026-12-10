@@ -105,7 +105,7 @@ export default function PPCStatement({ setPage }) {
   }, [fetchLedger])
 
   const ledgerList = statementData?.ledger || []
-  const filteredLedger = ledgerList.filter(item => {
+  const rawFilteredLedger = ledgerList.filter(item => {
     if (!search) return true
     const q = search.toLowerCase()
     const fromName = (item.fromUser?.fullName || item.fromUser?.name || "").toLowerCase()
@@ -113,6 +113,34 @@ export default function PPCStatement({ setPage }) {
     const orderId = (item.order?._id || "").toLowerCase()
     return fromName.includes(q) || fromId.includes(q) || orderId.includes(q)
   })
+
+  // Group multi-slot company_ppc credits for the same order into a single per-order row
+  const companyByOrder = new Map()
+  const filteredLedger = []
+  for (const item of rawFilteredLedger) {
+    if (item.commissionType === "company_ppc" && item.order?._id) {
+      const k = String(item.order._id)
+      const existing = companyByOrder.get(k)
+      if (!existing) {
+        const cloned = {
+          ...item,
+          slotCount: 1,
+          slots: [item.positionType],
+        }
+        companyByOrder.set(k, cloned)
+        filteredLedger.push(cloned)
+      } else {
+        existing.ppcCount = Math.round(((existing.ppcCount || 0) + (item.ppcCount || 0)) * 100) / 100
+        existing.rupeeValue = Math.round(((existing.rupeeValue || 0) + (item.rupeeValue || 0)) * 100) / 100
+        existing.percentageShare = Math.round(((existing.percentageShare || 0) + (item.percentageShare || 0)) * 100) / 100
+        existing.slotCount += 1
+        existing.slots.push(item.positionType)
+        existing.positionType = "company_combined"
+      }
+    } else {
+      filteredLedger.push(item)
+    }
+  }
 
   const totalFilteredPPC = Math.round(filteredLedger.reduce((s, i) => s + (i.ppcCount || 0), 0) * 100) / 100
   const totalFilteredRupees = Math.round(filteredLedger.reduce((s, i) => s + (i.rupeeValue || 0), 0) * 100) / 100
@@ -341,13 +369,15 @@ export default function PPCStatement({ setPage }) {
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-500">
                       {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
-                      {row.positionType === "company_direct"
-                        ? " (Direct SDS Slot)"
-                        : row.positionType === "company_parent"
-                          ? " (2nd SDS Slot)"
-                          : row.positionType === "company_distributor"
-                            ? " (Dist. Slot)"
-                            : ""}
+                      {row.positionType === "company_combined"
+                        ? ` (${row.slotCount} Unclaimed Slots)`
+                        : row.positionType === "company_direct"
+                          ? " (Direct SDS Slot)"
+                          : row.positionType === "company_parent"
+                            ? " (2nd SDS Slot)"
+                            : row.positionType === "company_distributor"
+                              ? " (Dist. Slot)"
+                              : ""}
                     </td>
                     <td className="py-3 px-4 font-black text-blue-400 text-sm">
                       {row.commissionType === "drp" ? (
@@ -403,13 +433,15 @@ export default function PPCStatement({ setPage }) {
                   <span className="font-mono">{row.order?._id ? `Order #${row.order._id.slice(-6)}` : ""}</span>
                   <span className="font-bold text-blue-400">
                     {row.percentageShare}%{" "}
-                    {row.positionType === "company_direct"
-                      ? "(Direct SDS Slot)"
-                      : row.positionType === "company_parent"
-                        ? "(2nd SDS Slot)"
-                        : row.positionType === "company_distributor"
-                          ? "(Dist. Slot)"
-                          : "Share"}
+                    {row.positionType === "company_combined"
+                      ? `(${row.slotCount} Unclaimed Slots)`
+                      : row.positionType === "company_direct"
+                        ? "(Direct SDS Slot)"
+                        : row.positionType === "company_parent"
+                          ? "(2nd SDS Slot)"
+                          : row.positionType === "company_distributor"
+                            ? "(Dist. Slot)"
+                            : "Share"}
                   </span>
                 </div>
               </div>
