@@ -133,7 +133,7 @@ export default function AdminRequests() {
       }
 
       if (data.upgraded) {
-        alert(`✅ Single-ID Rank Upgraded! ${data.user?.name} is now ${data.user?.role}`)
+        alert(`✅ Rank & ID Upgraded! ${data.user?.name} is now ${data.user?.role}`)
       } else if (data.vendorApproved) {
         alert(`🛍️ Vendor Panel Activated for ${data.user?.name}!`)
       } else {
@@ -333,7 +333,7 @@ export default function AdminRequests() {
                 {isRankUpgrade && (
                   <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-xs space-y-1">
                     <div className={`font-black ${isDark ? "text-emerald-400" : "text-emerald-800"}`}>
-                      Same ID Preserve Upgrade: <span className="font-mono">{r.requestedBy?.name}</span> ({getRoleLabel(r.requestedBy?.role)} → {getRoleLabel(r.targetRole)})
+                      Rank & ID Upgrade: <span className="font-mono">{r.requestedBy?.name}</span> ({getRoleLabel(r.requestedBy?.role)} → {getRoleLabel(r.targetRole)})
                     </div>
                     <div>
                       Qualifying Single Order: <strong className={isDark ? "text-amber-400" : "text-amber-700"}>{r.qualifyingPPC || 0} PPC</strong>

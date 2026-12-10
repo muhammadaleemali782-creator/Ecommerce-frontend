@@ -126,7 +126,7 @@ export default function RankProgressCard({ setPage, compact = false }) {
             <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded-lg ${
               isDark ? "bg-white/[0.06] text-stone-300" : "bg-stone-100 text-stone-700"
             }`}>
-              🆔 {systemId} (Permanent ID)
+              🆔 {systemId} (System ID)
             </span>
             {rankLocked && (
               <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border ${

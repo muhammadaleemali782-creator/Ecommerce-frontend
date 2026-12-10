@@ -114,8 +114,8 @@ export default function PPCStatement({ setPage }) {
     return fromName.includes(q) || fromId.includes(q) || orderId.includes(q)
   })
 
-  const totalFilteredPPC = filteredLedger.reduce((s, i) => s + (i.ppcCount || 0), 0)
-  const totalFilteredRupees = filteredLedger.reduce((s, i) => s + (i.rupeeValue || 0), 0)
+  const totalFilteredPPC = Math.round(filteredLedger.reduce((s, i) => s + (i.ppcCount || 0), 0) * 100) / 100
+  const totalFilteredRupees = Math.round(filteredLedger.reduce((s, i) => s + (i.rupeeValue || 0), 0) * 100) / 100
 
   return (
     <div className={`min-h-screen p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 ${
@@ -196,8 +196,14 @@ export default function PPCStatement({ setPage }) {
         <div className={`p-4 rounded-2xl border ${
           isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200"
         }`}>
-          <p className="text-[10px] font-mono uppercase text-purple-400">Lifetime PPC Earned</p>
-          <p className="text-xl font-black mt-1 text-purple-400">{statementData?.user?.totalPPCEarned || 0} PPC</p>
+          <p className="text-[10px] font-mono uppercase text-purple-400">
+            {statementData?.user?.role === "admin" ? "Company Account Total" : "Lifetime PPC Earned"}
+          </p>
+          <p className="text-xl font-black mt-1 text-purple-400">
+            {statementData?.user?.role === "admin"
+              ? `\u20B9${Number(statementData?.user?.totalCompanyPPCEarned || 0).toLocaleString("en-IN")}`
+              : `${statementData?.user?.totalPPCEarned || 0} PPC`}
+          </p>
         </div>
       </div>
 
@@ -335,6 +341,13 @@ export default function PPCStatement({ setPage }) {
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-500">
                       {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
+                      {row.positionType === "company_direct"
+                        ? " (Direct SDS Slot)"
+                        : row.positionType === "company_parent"
+                          ? " (2nd SDS Slot)"
+                          : row.positionType === "company_distributor"
+                            ? " (Dist. Slot)"
+                            : ""}
                     </td>
                     <td className="py-3 px-4 font-black text-blue-400 text-sm">
                       {row.commissionType === "drp" ? (
@@ -388,7 +401,16 @@ export default function PPCStatement({ setPage }) {
                 <div className="flex items-center justify-between text-[10px] text-stone-400 pt-1">
                   <span>{new Date(row.date).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                   <span className="font-mono">{row.order?._id ? `Order #${row.order._id.slice(-6)}` : ""}</span>
-                  <span className="font-bold text-blue-400">{row.percentageShare}% Share</span>
+                  <span className="font-bold text-blue-400">
+                    {row.percentageShare}%{" "}
+                    {row.positionType === "company_direct"
+                      ? "(Direct SDS Slot)"
+                      : row.positionType === "company_parent"
+                        ? "(2nd SDS Slot)"
+                        : row.positionType === "company_distributor"
+                          ? "(Dist. Slot)"
+                          : "Share"}
+                  </span>
                 </div>
               </div>
             ))}

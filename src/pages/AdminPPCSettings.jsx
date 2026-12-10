@@ -917,7 +917,7 @@ export default function AdminPPCSettings() {
           }`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-black">💵 DS DRP & Single-ID Rank Rules</h3>
+                <h3 className="text-sm font-black">💵 DS DRP & Rank & ID Rules</h3>
                 <p className={`text-[11px] ${isDark ? "text-stone-400" : "text-stone-600"}`}>
                   DS earns DRP only; Super DS & Distributor earn PPC only. Weekly target miss par rank auto-demote hoti hai.
                 </p>
