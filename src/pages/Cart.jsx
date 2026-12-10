@@ -1,7 +1,9 @@
 import { useEffect } from "react"
 import { useStore } from "../context/StoreContext"
+import { useAuth } from "../context/AuthContext"
 
 export default function Cart({ setPage }) {
+  const { user } = useAuth() || {}
   const {
     cart = [],
     incQty,
@@ -24,6 +26,23 @@ export default function Cart({ setPage }) {
     (sum, item) => sum + (item.price || 0) * (item.qty || 1),
     0
   )
+
+  if (user?.role === "vendor") {
+    return (
+      <div style={{ background:"#fff", borderRadius:16, padding:32, textAlign:"center", boxShadow:"0 2px 12px rgba(0,0,0,0.06)", maxWidth:520, margin:"0 auto" }}>
+        <h3 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>Vendor Ordering Disabled</h3>
+        <p style={{ color:"#475569", fontSize:13, marginBottom:16 }}>
+          Vendor accounts cannot place new store orders. Please open your Vendor Panel to process incoming orders for your listed products.
+        </p>
+        <button
+          onClick={() => setPage && setPage("vendor-panel")}
+          style={{ background:"#0f766e", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", fontWeight:700, fontSize:13, cursor:"pointer" }}
+        >
+          Open Vendor Panel
+        </button>
+      </div>
+    )
+  }
 
   /* Empty Cart */
   if (cart.length === 0) {

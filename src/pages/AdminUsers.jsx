@@ -449,6 +449,8 @@ export default function AdminUsers() {
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
           {[
             { key: "all", label: "All Roles" },
+            { key: "semi_admin", label: "Semi-Admin" },
+            { key: "vendor", label: "Vendors" },
             { key: "distributor", label: "Distributors" },
             { key: "super_ds", label: "Super DS" },
             { key: "seller", label: "DS (Sellers)" },
@@ -544,7 +546,11 @@ export default function AdminUsers() {
 
                   <div className="flex flex-col items-end gap-1 shrink-0">
                     <span className={`px-2 py-0.5 rounded-md text-[9px] font-mono font-black uppercase tracking-wider border ${
-                      user.role === "distributor"
+                      user.role === "semi_admin"
+                        ? "bg-amber-500/15 text-amber-500 border-amber-500/30"
+                        : user.role === "vendor"
+                        ? "bg-teal-500/15 text-teal-500 border-teal-500/30"
+                        : user.role === "distributor"
                         ? "bg-sky-500/15 text-sky-600 dark:text-sky-300 border-sky-500/30"
                         : user.role === "super_ds"
                         ? "bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border-cyan-500/30"
@@ -902,21 +908,27 @@ export default function AdminUsers() {
                   Admin kisi bhi role (User, DS, Super DS, Distributor) ko direct upgrade/lock kar sakta hai aur Vendor Panel access de sakta hai (Lock ON karne par auto-upgrade/downgrade band rahega).
                 </p>
                 <div className={`pt-2 border-t space-y-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold text-[11px]">Rank &amp; System ID:</span>
-                    <select
-                      value={selectedUser.role}
-                      onChange={e => changeUserRank(selectedUser._id, e.target.value)}
-                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
-                        isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
-                      }`}
-                    >
-                      <option value="user">User (Customer)</option>
-                      <option value="seller">Direct Seller (DS)</option>
-                      <option value="super_ds">Super DS</option>
-                      <option value="distributor">Distributor</option>
-                    </select>
-                  </div>
+                  {["user", "seller", "super_ds", "distributor"].includes(selectedUser.role) ? (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[11px]">Rule-Based Rank &amp; System ID:</span>
+                      <select
+                        value={selectedUser.role}
+                        onChange={e => changeUserRank(selectedUser._id, e.target.value)}
+                        className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                          isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
+                        }`}
+                      >
+                        <option value="user">User (Customer)</option>
+                        <option value="seller">Direct Seller (DS)</option>
+                        <option value="super_ds">Super DS</option>
+                        <option value="distributor">Distributor</option>
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="text-[11px] font-mono text-stone-400">
+                      Fixed System Role ({selectedUser.role}) — rank conversion applies only to US / DS / Super DS / Distributor.
+                    </div>
+                  )}
                   {(() => {
                     const roleIdRules = {
                       user: { re: /(?:^|\/)US\d+$/, prefix: "US" },

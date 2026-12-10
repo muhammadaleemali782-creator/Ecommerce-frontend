@@ -7,10 +7,11 @@ import { TableSkeleton, CardSkeleton } from "../components/Skeleton"
 /* ── Primary Status Badge ── */
 const StatusBadge = ({ status }) => {
   const map = {
-    confirmed:     { label: "Confirmed",      bg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", dot: "bg-emerald-500 shadow-[0_0_8px_#10b981]" },
-    dist_approved: { label: "Dist. Approved", bg: "bg-sky-500/15 text-sky-400 border-sky-500/30",         dot: "bg-sky-500 shadow-[0_0_8px_#38bdf8]" },
-    pending:       { label: "Pending",        bg: "bg-amber-500/15 text-amber-400 border-amber-500/30",     dot: "bg-amber-500 shadow-[0_0_8px_#f59e0b] animate-pulse" },
-    rejected:      { label: "Rejected",       bg: "bg-red-500/15 text-red-400 border-red-500/30",           dot: "bg-red-500" },
+    confirmed:       { label: "Confirmed",       bg: "bg-emerald-500/15 text-emerald-400 border-emerald-500/30", dot: "bg-emerald-500 shadow-[0_0_8px_#10b981]" },
+    vendor_approved: { label: "Vendor Approved", bg: "bg-teal-500/15 text-teal-400 border-teal-500/30",         dot: "bg-teal-500 shadow-[0_0_8px_#14b8a6]" },
+    dist_approved:   { label: "Dist. Approved",  bg: "bg-sky-500/15 text-sky-400 border-sky-500/30",           dot: "bg-sky-500 shadow-[0_0_8px_#38bdf8]" },
+    pending:         { label: "Pending",         bg: "bg-amber-500/15 text-amber-400 border-amber-500/30",     dot: "bg-amber-500 shadow-[0_0_8px_#f59e0b] animate-pulse" },
+    rejected:        { label: "Rejected",        bg: "bg-red-500/15 text-red-400 border-red-500/30",           dot: "bg-red-500" },
   }
   const m = map[status] || { label: status || "Unknown", bg: "bg-stone-500/15 text-stone-300 border-stone-500/30", dot: "bg-stone-400" }
   return (
@@ -44,6 +45,97 @@ const NotesCell = ({ order, isDark }) => {
 }
 
 /* ── Desktop & Mobile Approval Stepper ── */
+const FourStageApprovalTimeline = ({ order, fmtDate }) => {
+  const isConfirmed = order.status === "confirmed"
+  const isRejected = order.status === "rejected"
+  const isDistApproved = order.distributorApproved && !order.adminBypassedDistributor
+  const hasVendorStep = Boolean(order.requiresVendorApproval)
+  const isVendorApproved = Boolean(order.vendorApproved) && !order.adminBypassedVendor
+
+  return (
+    <div className="space-y-2 font-mono">
+      {/* Stage 1: Distributor Review */}
+      <div className="flex items-start gap-2">
+        <div className="mt-0.5 shrink-0 text-xs font-black">
+          {isDistApproved ? "[1 OK]" : isConfirmed ? "[1 SKIP]" : "[1 ...]"}
+        </div>
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold leading-tight">
+            {isDistApproved ? (
+              <span className="text-sky-400">Dist. Approved</span>
+            ) : isConfirmed ? (
+              <span className="text-amber-300">Direct Route (No Dist)</span>
+            ) : isRejected ? (
+              <span className="text-stone-500">Order Cancelled</span>
+            ) : (
+              <span className="text-stone-400">Dist. Pending</span>
+            )}
+          </div>
+          <div className="text-[9.5px] text-stone-400 mt-0.5 whitespace-nowrap">
+            {isDistApproved && order.distributorApprovedAt ? fmtDate(order.distributorApprovedAt) : isConfirmed ? "Bypassed / Direct" : order.status === "pending" ? "Waiting Distributor" : "-"}
+          </div>
+        </div>
+      </div>
+
+      {/* Stage 2: Vendor Approval (only when order includes Vendor products) */}
+      {hasVendorStep && (
+        <div className="flex items-start gap-2 pt-1 border-t border-white/[0.06]">
+          <div className="mt-0.5 shrink-0 text-xs font-black">
+            {isVendorApproved ? "[2 OK]" : isConfirmed ? "[2 SKIP]" : order.vendorRejectedBy ? "[2 X]" : "[2 ...]"}
+          </div>
+          <div className="min-w-0">
+            <div className="text-[11px] font-bold leading-tight">
+              {isVendorApproved ? (
+                <span className="text-teal-400">Vendor Approved</span>
+              ) : order.vendorRejectedBy ? (
+                <span className="text-red-400">Vendor Rejected</span>
+              ) : isConfirmed ? (
+                <span className="text-amber-300">Admin Bypassed Vendor</span>
+              ) : isRejected ? (
+                <span className="text-stone-500">Vendor Stopped</span>
+              ) : (
+                <span className="text-stone-400">Vendor Pending</span>
+              )}
+            </div>
+            <div className="text-[9.5px] text-stone-400 mt-0.5 whitespace-nowrap">
+              {isVendorApproved && order.vendorApprovedAt
+                ? fmtDate(order.vendorApprovedAt)
+                : order.status === "dist_approved" || (!order.distributorId && order.status === "pending")
+                  ? "Waiting Vendor Approval"
+                  : isConfirmed ? "Settled" : "After Dist Approval"}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Stage 3/4: Admin Final Confirmation */}
+      <div className="flex items-start gap-2 pt-1 border-t border-white/[0.06]">
+        <div className="mt-0.5 shrink-0 text-xs font-black">
+          {isConfirmed ? "[FINAL OK]" : isRejected ? "[FINAL X]" : "[FINAL ...]"}
+        </div>
+        <div className="min-w-0">
+          <div className="text-[11px] font-bold leading-tight">
+            {isConfirmed ? (
+              <span className="text-emerald-400">Admin Final Approved</span>
+            ) : isRejected ? (
+              <span className="text-red-400">Rejected</span>
+            ) : (
+              <span className="text-stone-400">Admin Final Pending</span>
+            )}
+          </div>
+          <div className="text-[9.5px] text-stone-400 mt-0.5 whitespace-nowrap">
+            {isConfirmed && order.confirmedAt
+              ? fmtDate(order.confirmedAt)
+              : isRejected && order.rejectedAt
+                ? fmtDate(order.rejectedAt)
+                : "Payout Credits Here"}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 const ApprovalTimeline = ({ order, fmtDate }) => {
   const isConfirmed = order.status === "confirmed"
   const isDistApproved = order.distributorApproved && !order.adminBypassedDistributor
@@ -278,10 +370,11 @@ export default function AdminOrders() {
 
   const counts = {
     all: orders.length,
-    pending:       orders.filter(o => o.status === "pending").length,
-    dist_approved: orders.filter(o => o.status === "dist_approved").length,
-    confirmed:     orders.filter(o => o.status === "confirmed").length,
-    rejected:      orders.filter(o => o.status === "rejected").length,
+    pending:         orders.filter(o => o.status === "pending").length,
+    dist_approved:   orders.filter(o => o.status === "dist_approved").length,
+    vendor_approved: orders.filter(o => o.status === "vendor_approved").length,
+    confirmed:       orders.filter(o => o.status === "confirmed").length,
+    rejected:        orders.filter(o => o.status === "rejected").length,
   }
 
   const STATS_ITEMS = [
@@ -598,7 +691,7 @@ export default function AdminOrders() {
                     <div className="text-[9.5px] font-mono font-bold uppercase tracking-wider text-stone-400 mb-2">
                       Approval Timeline
                     </div>
-                    <ApprovalTimeline order={order} fmtDate={fmtDate} />
+                    <FourStageApprovalTimeline order={order} fmtDate={fmtDate} />
                   </div>
 
                   {/* Notes (if any) */}
@@ -838,7 +931,7 @@ export default function AdminOrders() {
 
                         {/* 6. APPROVAL WORKFLOW & TIMELINE */}
                         <td className="py-4 px-4 align-top">
-                          <ApprovalTimeline order={order} fmtDate={fmtDate} />
+                          <FourStageApprovalTimeline order={order} fmtDate={fmtDate} />
                         </td>
 
                         {/* 7. ACTIONS */}

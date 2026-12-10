@@ -7,33 +7,42 @@ import InlineLoader from "../components/InlineLoader"
 import { CardSkeleton, StatCardSkeleton } from "../components/Skeleton"
 
 const STAGES = [
-  { key: "pending",              label: "Order Placed",         icon: "🛒", desc: "Processing"            },
-  { key: "distributor_approved", label: "Approved",             icon: "✅", desc: "Admin ke paas"         },
-  { key: "confirmed",            label: "Confirmed",            icon: "🎉", desc: "Order confirm!"        },
+  { key: "pending",       label: "Order Placed",  icon: "\u{1F6D2}", desc: "Processing" },
+  { key: "dist_approved", label: "Under Review",  icon: "\u2705",      desc: "Verification" },
+  { key: "confirmed",     label: "Confirmed",     icon: "\u{1F389}", desc: "Order confirm!" },
 ]
 
-// Seller ke liye detailed stages
+// 4-Stage Flow: Placed -> Distributor -> Vendor -> Admin Final
 const STAGES_SELLER = [
-  { key: "pending",              label: "Order Placed",         icon: "🛒", desc: "Distributor ke paas"   },
-  { key: "distributor_approved", label: "Distributor Approved", icon: "✅", desc: "Admin ke paas"         },
-  { key: "confirmed",            label: "Confirmed",            icon: "🎉", desc: "Order confirm!"        },
+  { key: "pending",         label: "Order Placed",      icon: "\u{1F6D2}", desc: "Distributor ke paas" },
+  { key: "dist_approved",   label: "Dist. Approved",    icon: "\u{1F3E2}", desc: "Next Verification" },
+  { key: "vendor_approved", label: "Vendor Approved",   icon: "\u{1F6CD}", desc: "Admin ke paas" },
+  { key: "confirmed",       label: "Admin Confirmed",   icon: "\u{1F389}", desc: "Order confirm!" },
 ]
 
 const STAGE_INDEX = {
   pending:              0,
+  dist_approved:        1,
   distributor_approved: 1,
-  confirmed:            2,
+  vendor_approved:      2,
+  confirmed:            3,
   rejected:             -1,
 }
 
-function OrderStageBar({ status, isUser }) {
-  const stages = isUser ? STAGES : STAGES_SELLER
-  // For user — map internal statuses to simplified display
-  const displayStatus = isUser
-    ? (["pending","distributor_approved"].includes(status) ? "pending" : status)
-    : status
+function OrderStageBar({ status, isUser, requiresVendorApproval }) {
+  const normalizedStatus = status === "distributor_approved" ? "dist_approved" : status
+  const stages = isUser
+    ? STAGES
+    : requiresVendorApproval
+      ? STAGES_SELLER
+      : STAGES_SELLER.filter(s => s.key !== "vendor_approved")
 
-  const currentIdx = STAGE_INDEX[displayStatus] ?? 0
+  const displayStatus = isUser
+    ? (["pending", "dist_approved", "distributor_approved", "vendor_approved"].includes(normalizedStatus) ? "pending" : normalizedStatus)
+    : normalizedStatus
+
+  const activeKeys = stages.map(s => s.key)
+  const currentIdx = displayStatus === "rejected" ? -1 : Math.max(0, activeKeys.indexOf(displayStatus))
 
   if (displayStatus === "rejected") {
     return (
@@ -234,6 +243,7 @@ export default function SellerOrders() {
                 <OrderStageBar
                   status={isUser ? (order.displayStatus || order.status) : order.status}
                   isUser={isUser}
+                  requiresVendorApproval={Boolean(order.requiresVendorApproval)}
                 />
               </div>
 

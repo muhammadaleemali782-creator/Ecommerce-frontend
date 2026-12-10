@@ -48,7 +48,9 @@ export default function Admin({ setPage }) {
     load()
   }, [])
 
-  if (!user || user.role !== "admin") {
+  const isSemiAdmin = user?.role === "semi_admin"
+
+  if (!user || !["admin", "semi_admin"].includes(user.role)) {
     return (
       <div className={`p-8 max-w-md mx-auto text-center rounded-3xl border text-red-500 font-bold mt-10 ${
         isDark ? "bg-[#101512] border-red-500/30" : "bg-white border-red-200 shadow-sm"
@@ -217,19 +219,113 @@ export default function Admin({ setPage }) {
     }
   ]
 
+  const SEMI_ADMIN_MODULES = [
+    {
+      category: "Onboarding & Role Conversion (Rules)",
+      items: [
+        {
+          id: "semi-create-vendor",
+          title: "Create Vendor (VN001)",
+          desc: "Onboard new supplier vendor accounts with product listing access",
+          icon: "\u{1F6CD}",
+          tag: "CREATE VENDOR",
+          accent: isDark ? "from-teal-500/20 to-transparent text-teal-300 border-teal-500/30" : "from-teal-500/10 to-teal-500/5 text-teal-800 border-teal-300",
+          action: () => setTab("create"),
+        },
+        {
+          id: "semi-create-dist",
+          title: "Create Distributor (DB001)",
+          desc: "Register new Distributors or US / DS / Super DS members",
+          icon: "\u{1F3E2}",
+          tag: "CREATE DIST",
+          accent: isDark ? "from-sky-500/20 to-transparent text-sky-300 border-sky-500/30" : "from-sky-500/10 to-sky-500/5 text-sky-800 border-sky-300",
+          action: () => setTab("create"),
+        },
+        {
+          id: "admin-users",
+          title: "User / DS / Super DS Conversion",
+          desc: "Manage US / DS / Super DS / Distributor rank conversion per rules & permissions",
+          icon: "\u{1F465}",
+          tag: "CONVERSION",
+          accent: isDark ? "from-blue-500/20 to-transparent text-blue-300 border-blue-500/30" : "from-blue-500/10 to-blue-500/5 text-blue-800 border-blue-300",
+        },
+        {
+          id: "admin-requests",
+          title: "Pending Rank & Join Requests",
+          desc: "Review rule-based DS / Super DS / Distributor conversion requests",
+          icon: "\u23F3",
+          tag: "REQUESTS",
+          accent: isDark ? "from-amber-500/20 to-transparent text-amber-300 border-amber-500/30" : "from-amber-500/10 to-amber-500/5 text-amber-800 border-amber-300",
+        },
+        {
+          id: "admin-requests-history",
+          title: "Conversion & Audit History",
+          desc: "Full searchable decision log of role conversions and approvals",
+          icon: "\u{1F4DC}",
+          tag: "HISTORY",
+          accent: isDark ? "from-purple-500/20 to-transparent text-purple-300 border-purple-500/30" : "from-purple-500/10 to-purple-500/5 text-purple-800 border-purple-300",
+        },
+      ]
+    },
+    {
+      category: "Vendor Product Requests (No Own Products)",
+      items: [
+        {
+          id: "admin-products",
+          title: "Vendor Requested Products",
+          desc: "Approve vendor-submitted products, set EducaVeda store price & publish live",
+          icon: "\u{1F4E6}",
+          tag: "VENDOR QUEUE",
+          accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
+        },
+        {
+          id: "admin-network",
+          title: "Multi-Tier Network Tree",
+          desc: "View downline Distributors, Super DS, DS, Users and Vendors",
+          icon: "\u{1F333}",
+          tag: "NETWORK",
+          accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
+        },
+      ]
+    },
+    {
+      category: "Distribution Wallet & Profit Split",
+      items: [
+        {
+          id: "admin-ppc-settings",
+          title: "Distribution Wallet (DPC / DPM / DPQ) & Rates",
+          desc: "Edit Direct Retail Profit, Direct Selling Profit, Direct Team Profit & Distributorship Profit %",
+          icon: "\u{1F4B0}",
+          tag: "DPC / DPM / DPQ",
+          accent: isDark ? "from-yellow-500/20 to-transparent text-yellow-300 border-yellow-500/30" : "from-yellow-500/10 to-yellow-500/5 text-yellow-800 border-yellow-300",
+        },
+        {
+          id: "admin-royalty",
+          title: "Distribution Per Closing (Royalty)",
+          desc: "Monitor closing cycle pool & disburse Distributorship Profit closing",
+          icon: "\u{1F451}",
+          tag: "CLOSING",
+          accent: isDark ? "from-indigo-500/20 to-transparent text-indigo-300 border-indigo-500/30" : "from-indigo-500/10 to-indigo-500/5 text-indigo-800 border-indigo-300",
+        },
+      ]
+    },
+  ]
+
+  const ACTIVE_MODULES = isSemiAdmin ? SEMI_ADMIN_MODULES : ADMIN_MODULES
+
   // Filter modules based on search
   const filteredCategories = useMemo(() => {
-    if (!searchModule.trim()) return ADMIN_MODULES
+    if (!searchModule.trim()) return ACTIVE_MODULES
     const q = searchModule.toLowerCase().trim()
-    return ADMIN_MODULES.map(cat => ({
+    return ACTIVE_MODULES.map(cat => ({
       ...cat,
-      items: cat.items.filter(item => 
-        item.title.toLowerCase().includes(q) || 
+      items: cat.items.filter(item =>
+        item.title.toLowerCase().includes(q) ||
         item.desc.toLowerCase().includes(q) ||
         item.tag.toLowerCase().includes(q)
       )
     })).filter(cat => cat.items.length > 0)
-  }, [searchModule, isDark])
+  }, [searchModule, isDark, isSemiAdmin])
 
   return (
     <div className={`min-h-screen transition-colors duration-200 selection:bg-[#fbbf24] selection:text-black pb-20 ${

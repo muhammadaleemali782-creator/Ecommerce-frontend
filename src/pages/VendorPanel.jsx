@@ -1,402 +1,802 @@
-import { useState, useEffect, useCallback } from "react"
-import { useTheme } from "../context/ThemeContext"
+import { useEffect, useState } from "react"
 import { useAuth } from "../context/AuthContext"
-import InlineLoader from "../components/InlineLoader"
+import { useTheme } from "../context/ThemeContext"
+import VendorDocsModal from "../components/VendorDocsModal"
 
-const API = import.meta.env.VITE_API_URL
+const resolveImg = (img) => {
+  if (!img || typeof img !== "string") return "/natgeo_jadibooti.jpg"
+  const trimmed = img.trim()
+  if (!trimmed) return "/natgeo_jadibooti.jpg"
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://") || trimmed.startsWith("data:")) return trimmed
+  if (trimmed.startsWith("/") && !trimmed.startsWith("/uploads/")) return trimmed
+  const base = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "")
+  return `${base}/uploads/${trimmed.replace(/^\/+/, "").replace(/^uploads\//, "")}`
+}
 
 export default function VendorPanel({ setPage }) {
+  const { user } = useAuth()
   const { isDark } = useTheme()
-  const { user, fetchFreshProfile } = useAuth()
-  const token = localStorage.getItem("token")
-
   const [loading, setLoading] = useState(true)
-  const [status, setStatus] = useState(null)
+  const [statusInfo, setStatusInfo] = useState(null)
+  const [profile, setProfile] = useState(null)
   const [products, setProducts] = useState([])
   const [sales, setSales] = useState([])
-  const [tab, setTab] = useState("products")
-  const [msg, setMsg] = useState(null)
-  const [submitting, setSubmitting] = useState(false)
-  const [accessNote, setAccessNote] = useState("")
+  const [orders, setOrders] = useState([])
+  const [tab, setTab] = useState("dashboard")
+  const [orderSubTab, setOrderSubTab] = useState("pending")
 
-  // Product Form
-  const [editingId, setEditingId] = useState(null)
+  const [reqNote, setReqNote] = useState("")
+  const [reqBusy, setReqBusy] = useState(false)
+
   const [title, setTitle] = useState("")
-  const [vendorBasePrice, setVendorBasePrice] = useState("")
-  const [mrp, setMrp] = useState("")
+  const [basePrice, setBasePrice] = useState("")
   const [category, setCategory] = useState("")
   const [description, setDescription] = useState("")
   const [imageFile, setImageFile] = useState(null)
+  const [submitting, setSubmitting] = useState(false)
 
-  const loadAll = useCallback(async () => {
+  const [pfForm, setPfForm] = useState({
+    fullName: "",
+    phone: "",
+    address: "",
+    businessName: "",
+    gstNumber: "",
+    panNumber: "",
+    aadharNumber: "",
+    accountHolder: "",
+    accountNumber: "",
+    ifsc: "",
+    bankName: "",
+    upiId: "",
+  })
+  const [pfSaving, setPfSaving] = useState(false)
+  const [docModalType, setDocModalType] = useState(null)
+
+  const [orderActionModal, setOrderActionModal] = useState(null)
+  const [orderNote, setOrderNote] = useState("")
+  const [orderBusy, setOrderBusy] = useState(false)
+
+  const [msg, setMsg] = useState({ type: "", text: "" })
+
+  const loadAll = async () => {
     try {
       setLoading(true)
-      const sRes = await fetch(`${API}/api/vendor/status`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const sData = await sRes.json()
-      setStatus(sData)
+      const token = localStorage.getItem("token")
+      const headers = { Authorization: `Bearer ${token}` }
 
-      if (sData?.isVendor || user?.role === "admin") {
-        const [pRes, salesRes] = await Promise.all([
-          fetch(`${API}/api/vendor/my-products`, { headers: { Authorization: `Bearer ${token}` } }),
-          fetch(`${API}/api/vendor/my-sales`, { headers: { Authorization: `Bearer ${token}` } }),
+      const stRes = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/status`, { headers })
+      const stData = await stRes.json()
+      setStatusInfo(stData)
+
+      if (stData?.isVendor || user?.role === "vendor" || user?.role === "admin") {
+        const [pRes, sRes, pfRes, oRes] = await Promise.all([
+          fetch(`${import.meta.env.VITE_API_URL}/api/vendor/my-products`, { headers }),
+          fetch(`${import.meta.env.VITE_API_URL}/api/vendor/my-sales`, { headers }),
+          fetch(`${import.meta.env.VITE_API_URL}/api/vendor/profile`, { headers }),
+          fetch(`${import.meta.env.VITE_API_URL}/api/vendor/orders`, { headers }),
         ])
-        if (pRes.ok) {
-          const pData = await pRes.json()
-          setProducts(pData.products || [])
-        }
-        if (salesRes.ok) {
-          const slData = await salesRes.json()
-          setSales(slData.sales || [])
+        const [pData, sData, pfData, oData] = await Promise.all([
+          pRes.json(), sRes.json(), pfRes.json(), oRes.json()
+        ])
+        setProducts(pData?.products || [])
+        setSales(sData?.sales || [])
+        setOrders(oData?.orders || [])
+        if (pfData?.profile) {
+          const pf = pfData.profile
+          setProfile(pf)
+          setPfForm({
+            fullName: pf.fullName || "",
+            phone: pf.phone || "",
+            address: pf.address || "",
+            businessName: pf.vendorBusinessDetails?.businessName || "",
+            gstNumber: pf.vendorBusinessDetails?.gstNumber || "",
+            panNumber: pf.vendorBusinessDetails?.panNumber || "",
+            aadharNumber: pf.vendorBusinessDetails?.aadharNumber || "",
+            accountHolder: pf.vendorPaymentDetails?.accountHolder || "",
+            accountNumber: pf.vendorPaymentDetails?.accountNumber || "",
+            ifsc: pf.vendorPaymentDetails?.ifsc || "",
+            bankName: pf.vendorPaymentDetails?.bankName || "",
+            upiId: pf.vendorPaymentDetails?.upiId || "",
+          })
         }
       }
     } catch (e) {
-      console.error("Vendor load error:", e)
+      console.error("Vendor panel load error:", e)
     } finally {
       setLoading(false)
     }
-  }, [token, user?.role])
+  }
 
   useEffect(() => {
     loadAll()
-  }, [loadAll])
+  }, [])
 
-  const resetForm = () => {
-    setEditingId(null)
-    setTitle("")
-    setVendorBasePrice("")
-    setMrp("")
-    setCategory("")
-    setDescription("")
-    setImageFile(null)
-  }
-
-  const handleRequestAccess = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
-    setMsg(null)
+  const requestVendorAccess = async () => {
     try {
-      const res = await fetch(`${API}/api/vendor/request-access`, {
+      setReqBusy(true)
+      setMsg({ type: "", text: "" })
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/request-access`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ note: accessNote }),
+        body: JSON.stringify({ note: reqNote }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || "Request failed")
       setMsg({ type: "success", text: data.message })
       await loadAll()
-    } catch (err) {
-      setMsg({ type: "error", text: err.message })
+    } catch (e) {
+      setMsg({ type: "error", text: e.message })
     } finally {
-      setSubmitting(false)
+      setReqBusy(false)
     }
   }
 
-  const handleProductSubmit = async (e) => {
-    e.preventDefault()
-    if (!title.trim() || !vendorBasePrice || Number(vendorBasePrice) <= 0) {
-      setMsg({ type: "error", text: "Product name aur valid Vendor Base Price (₹) darj karein." })
+  const handleSaveProfile = async (e) => {
+    if (e) e.preventDefault()
+    try {
+      setPfSaving(true)
+      setMsg({ type: "", text: "" })
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          fullName: pfForm.fullName,
+          phone: pfForm.phone,
+          address: pfForm.address,
+          vendorBusinessDetails: {
+            businessName: pfForm.businessName,
+            gstNumber: pfForm.gstNumber,
+            panNumber: pfForm.panNumber,
+            aadharNumber: pfForm.aadharNumber,
+          },
+          vendorPaymentDetails: {
+            accountHolder: pfForm.accountHolder,
+            accountNumber: pfForm.accountNumber,
+            ifsc: pfForm.ifsc,
+            bankName: pfForm.bankName,
+            upiId: pfForm.upiId,
+          },
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Profile save failed")
+      setProfile(data.profile)
+      setMsg({ type: "success", text: data.message || "Vendor profile & payment details saved!" })
+    } catch (e) {
+      setMsg({ type: "error", text: e.message })
+    } finally {
+      setPfSaving(false)
+    }
+  }
+
+  const handleAcceptMou = async () => {
+    const token = localStorage.getItem("token")
+    const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/profile`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ acceptMou: true }),
+    })
+    const data = await res.json()
+    if (!res.ok) {
+      alert(data.message || "MOU acceptance failed")
       return
     }
-    setSubmitting(true)
-    setMsg(null)
+    setProfile(data.profile)
+    alert("MOU / Vendor Agreement digitally signed & recorded!")
+  }
+
+  const handleSubmitProduct = async (e) => {
+    e.preventDefault()
+    if (!title.trim() || !basePrice || Number(basePrice) <= 0) {
+      return setMsg({ type: "error", text: "Product name aur valid wanted Base Price (\u20B9) zaroori hai." })
+    }
     try {
+      setSubmitting(true)
+      setMsg({ type: "", text: "" })
+      const token = localStorage.getItem("token")
       const fd = new FormData()
       fd.append("title", title.trim())
-      fd.append("vendorBasePrice", Number(vendorBasePrice))
-      if (mrp) fd.append("mrp", Number(mrp))
+      fd.append("vendorBasePrice", String(Number(basePrice)))
       fd.append("category", category.trim())
       fd.append("description", description.trim())
       if (imageFile) fd.append("image", imageFile)
 
-      const url = editingId ? `${API}/api/vendor/products/${editingId}` : `${API}/api/vendor/products`
-      const method = editingId ? "PUT" : "POST"
-
-      const res = await fetch(url, {
-        method,
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/products`, {
+        method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: fd,
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.message || "Failed to submit product")
-
-      setMsg({ type: "success", text: data.message || "Submitted!" })
-      resetForm()
+      if (!res.ok) throw new Error(data.message || "Submit failed")
+      setMsg({ type: "success", text: data.message })
+      setTitle("")
+      setBasePrice("")
+      setCategory("")
+      setDescription("")
+      setImageFile(null)
       await loadAll()
-      if (fetchFreshProfile) fetchFreshProfile()
-    } catch (err) {
-      setMsg({ type: "error", text: err.message })
+    } catch (e) {
+      setMsg({ type: "error", text: e.message })
     } finally {
       setSubmitting(false)
     }
   }
 
-  const startEdit = (p) => {
-    setEditingId(p._id)
-    setTitle(p.title || "")
-    setVendorBasePrice(String(p.vendorBasePrice ?? p.price ?? ""))
-    setMrp(p.mrp ? String(p.mrp) : "")
-    setCategory(p.category || "")
-    setDescription(p.description || "")
-    setImageFile(null)
-    setTab("add")
-    window.scrollTo({ top: 0, behavior: "smooth" })
-  }
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Kya aap is vendor product ko hatana chahte hain?")) return
+  const handleDeleteProduct = async (id) => {
+    if (!window.confirm("Kya aap yeh vendor product remove karna chahte hain?")) return
     try {
-      const res = await fetch(`${API}/api/vendor/products/${id}`, {
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/vendor/products/${id}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       })
-      if (res.ok) {
-        await loadAll()
-      }
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.message || "Remove failed")
+      await loadAll()
     } catch (e) {
-      console.error(e)
+      alert(e.message)
     }
   }
 
-  if (loading) return <InlineLoader label="Loading Vendor Panel..." minHeight={300} />
+  const handleOrderDecision = async () => {
+    if (!orderActionModal?.order) return
+    const { order, action } = orderActionModal
+    try {
+      setOrderBusy(true)
+      const token = localStorage.getItem("token")
+      const endpoint = action === "approve"
+        ? `/orders/vendor-approve/${order._id}`
+        : `/orders/reject/${order._id}`
+      const res = await fetch(`${import.meta.env.VITE_API_URL}${endpoint}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ note: orderNote }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.msg || data.message || "Action failed")
+      setOrderActionModal(null)
+      setOrderNote("")
+      setMsg({ type: "success", text: data.message || (action === "approve" ? "Vendor approval complete! Ab Admin Final Approval ke baad My Wallet credit hoga." : "Order rejected.") })
+      await loadAll()
+    } catch (e) {
+      alert(e.message)
+    } finally {
+      setOrderBusy(false)
+    }
+  }
 
-  const cardBg = isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200"
-  const inputCls = `w-full px-3.5 py-2.5 rounded-xl border text-xs outline-none transition-colors ${
-    isDark
-      ? "bg-white/[0.04] border-white/10 text-white focus:border-emerald-400"
-      : "bg-stone-50 border-stone-200 text-stone-900 focus:border-emerald-600"
+  const fmt = (n) => Number(n || 0).toLocaleString("en-IN")
+  const card = `rounded-3xl border p-5 sm:p-6 transition-all ${
+    isDark ? "bg-[#111713] border-white/[0.08] text-white" : "bg-white border-stone-200 text-stone-900 shadow-sm"
+  }`
+  const inputCls = `w-full px-3.5 py-2.5 rounded-xl border text-xs font-medium focus:outline-none ${
+    isDark ? "bg-black/40 border-white/10 text-white focus:border-amber-400" : "bg-stone-50 border-stone-300 text-stone-900 focus:border-teal-600"
   }`
 
-  // Case 1: Vendor access not yet granted
-  if (!status?.isVendor && user?.role !== "admin") {
+  if (loading) {
     return (
-      <div className={`max-w-2xl mx-auto p-4 sm:p-6 space-y-5 ${isDark ? "text-stone-100" : "text-stone-900"}`}>
-        <div className={`p-6 sm:p-8 rounded-3xl border shadow-xl space-y-4 ${cardBg}`}>
-          <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black uppercase ${
-            isDark ? "bg-amber-500/15 text-amber-400" : "bg-amber-100 text-amber-800"
-          }`}>
-            🛍️ Educa-Veda Vendor Partner Program
-          </div>
-          <h1 className="text-2xl font-black tracking-tight">Apne Products Website Par Bechein</h1>
-          <p className={`text-xs leading-relaxed ${isDark ? "text-stone-400" : "text-stone-600"}`}>
-            Meesho-style vendor flow: aap apna product aur apna <strong>Vendor Base Price (₹)</strong> submit karte hain.
-            Admin review karke store par selling price aur margin set karke live kar deta hai. Har confirmed bikri par aapko aapka fixed Base Price seedha aapke <strong>Vendor Wallet (₹)</strong> me milta hai!
+      <div className="max-w-6xl mx-auto p-6 text-center text-xs font-mono opacity-70 animate-pulse">
+        Loading Vendor Panel...
+      </div>
+    )
+  }
+
+  const canUseVendor = statusInfo?.isVendor || user?.role === "vendor" || user?.role === "admin"
+
+  if (!canUseVendor) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-4">
+        <div className={card}>
+          <div className="text-xs font-mono font-black uppercase text-amber-500 mb-1">VENDOR PARTNER PROGRAM</div>
+          <h1 className="text-xl sm:text-2xl font-black">Become an EDUCA VEDA Vendor</h1>
+          <p className={`text-xs mt-1 leading-relaxed ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+            Vendor access enable hone ke baad aap apne products &amp; wanted base price submit kar sakte hain. Admin verify karke apna selling price set karke website par live karega, aur Admin Final Approval par aapka base price seedha My Wallet me credit hoga!
           </p>
 
-          {msg && (
-            <div className={`p-3 rounded-xl text-xs font-bold border ${
-              msg.type === "error"
-                ? (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200")
-                : (isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-800 border-emerald-200")
+          {msg.text && (
+            <div className={`mt-4 p-3 rounded-xl border text-xs font-bold ${
+              msg.type === "success"
+                ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+                : "bg-rose-500/15 border-rose-500/30 text-rose-400"
             }`}>
               {msg.text}
             </div>
           )}
 
-          {status?.vendorFeatureEnabled === false ? (
-            <div className={`p-4 rounded-2xl border text-xs font-bold ${
-              isDark ? "bg-red-500/10 border-red-500/25 text-red-400" : "bg-red-50 border-red-200 text-red-700"
-            }`}>
-              🚫 Vendor portal abhi Admin ne temporary pause kiya hua hai.
+          {!statusInfo?.vendorFeatureEnabled ? (
+            <div className="mt-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-amber-400 font-bold">
+              Vendor requests abhi Admin ne temporarily disable ki hui hain.
             </div>
-          ) : status?.pendingRequest ? (
-            <div className={`p-4 rounded-2xl border text-xs font-bold ${
-              isDark ? "bg-amber-500/15 border-amber-500/30 text-amber-400" : "bg-amber-50 border-amber-300 text-amber-800"
-            }`}>
-              ⏳ Aapki Vendor Panel Access request Admin ke paas pending hai. Approve hote hi panel unlock ho jayega!
+          ) : statusInfo?.pendingRequest ? (
+            <div className="mt-4 p-4 rounded-2xl bg-sky-500/15 border border-sky-500/30 text-xs text-sky-400 font-bold">
+              Aapki Vendor Access request Admin ke paas pending hai. Approval aate hi Vendor Panel active ho jayega!
             </div>
           ) : (
-            <form onSubmit={handleRequestAccess} className="space-y-3 pt-2">
-              <textarea
-                rows={3}
-                value={accessNote}
-                onChange={(e) => setAccessNote(e.target.value)}
-                placeholder="Aap kis category ya products bechna chahte hain? (Optional note for Admin)"
-                className={inputCls}
-              />
+            <div className="mt-5 space-y-3">
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider mb-1">
+                  Kaunse products sell karna chahte hain? (Optional note)
+                </label>
+                <textarea
+                  value={reqNote}
+                  onChange={e => setReqNote(e.target.value)}
+                  rows={3}
+                  placeholder="e.g. Organic Shilajit, Herbal Tea, Ayurvedic Oil..."
+                  className={inputCls}
+                />
+              </div>
               <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-3 rounded-2xl text-xs font-black bg-gradient-to-r from-amber-500 to-yellow-500 text-black shadow-lg hover:brightness-105 cursor-pointer disabled:opacity-60"
+                onClick={requestVendorAccess}
+                disabled={reqBusy}
+                className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer hover:brightness-110 disabled:opacity-50"
               >
-                {submitting ? "Submitting Request..." : "🛍️ Request Vendor Panel Access"}
+                {reqBusy ? "Submitting Request..." : "Request Vendor Panel Access"}
               </button>
-            </form>
+            </div>
           )}
         </div>
       </div>
     )
   }
 
-  return (
-    <div className={`max-w-5xl mx-auto p-3 sm:p-6 space-y-6 ${isDark ? "text-stone-100" : "text-stone-900"}`}>
-      {/* Hero + Wallet Summary */}
-      <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/20 text-[10px] font-black uppercase tracking-wider">
-            🛍️ Approved Vendor Panel · {user?.name}
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black">Vendor Dashboard & Products</h1>
-          <p className="text-xs text-white/85 max-w-xl">
-            Product submit karein → Admin markup & review karega → Website par live hone ke baad har confirmed bikri ka base price aapke Vendor Wallet me add hoga.
-          </p>
-        </div>
+  const canVendorAct = (o) => {
+    if (["confirmed", "rejected", "vendor_approved"].includes(o.status) || o.vendorApproved) return false
+    if (o.hasDistributor && !o.distributorApproved && o.status === "pending") return false
+    return true
+  }
+  const waitingDistOrders = orders.filter(o => o.status === "pending" && o.hasDistributor && !o.distributorApproved)
+  const actionRequiredOrders = orders.filter(canVendorAct)
+  const pastOrders = orders.filter(o => ["vendor_approved", "confirmed", "rejected"].includes(o.status) || o.vendorApproved)
+  const shownOrders = orderSubTab === "pending"
+    ? [...actionRequiredOrders, ...waitingDistOrders]
+    : pastOrders
 
-        <div className="bg-black/25 backdrop-blur-md rounded-2xl p-4 min-w-[210px] space-y-1.5 border border-white/15">
-          <div className="text-[10px] font-mono uppercase text-white/75">Vendor Cash Wallet</div>
-          <div className="text-2xl font-black font-mono">₹{(status?.vendorWallet || 0).toLocaleString("en-IN")}</div>
-          <div className="text-[10px] text-white/80">
-            Earned: ₹{(status?.totalVendorEarned || 0).toLocaleString("en-IN")} · Withdrawn: ₹{(status?.totalVendorWithdrawn || 0).toLocaleString("en-IN")}
+  const liveProductsCount = products.filter(p => p.vendorStatus === "approved" && p.isActive !== false).length
+  const pendingProductsCount = products.filter(p => p.vendorStatus === "pending_review").length
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-5">
+      <div className={card}>
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="text-[10px] font-mono font-black uppercase tracking-widest text-teal-400">
+              AUTHORIZED VENDOR PANEL ({profile?.name || user?.name})
+            </div>
+            <h1 className="text-xl sm:text-2xl font-black mt-0.5">
+              {profile?.vendorBusinessDetails?.businessName || profile?.fullName || user?.fullName || user?.name}
+            </h1>
+            <p className={`text-xs mt-1 ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+              Submit products with your Base Price (EducaVeda Admin sets store selling price) &amp; process incoming orders.
+              {user?.role === "vendor" && " Ordering from Store is disabled for Vendor accounts."}
+            </p>
           </div>
-          {setPage && (
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setPage("withdrawal-request")}
-              className="mt-1 w-full py-1.5 rounded-xl bg-amber-400 text-black text-[11px] font-black cursor-pointer hover:brightness-105"
+              onClick={() => setDocModalType("welcome")}
+              className="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-black cursor-pointer hover:bg-amber-500/25"
             >
-              💸 Withdraw Cash
+              Welcome Letter / Cert / MOU
             </button>
-          )}
+            <button
+              type="button"
+              onClick={() => setPage && setPage("withdrawal-request")}
+              className="px-4 py-2 rounded-xl bg-emerald-500 text-stone-950 font-black text-xs cursor-pointer hover:brightness-110"
+            >
+              Withdraw (&#8377;{fmt(statusInfo?.vendorWallet)})
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 mt-5 pt-4 border-t border-white/10 overflow-x-auto no-scrollbar">
+          {[
+            { key: "dashboard", label: "Dashboard" },
+            { key: "profile", label: "Profile & Legal Docs" },
+            { key: "products", label: `Product Listing (${products.length})` },
+            { key: "orders", label: `Orders (${actionRequiredOrders.length} Action / ${orders.length} Total)` },
+            { key: "wallet", label: `My Wallet (\u20B9${fmt(statusInfo?.vendorWallet)})` },
+          ].map(t => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-black whitespace-nowrap cursor-pointer transition-all ${
+                tab === t.key
+                  ? "bg-teal-500 text-stone-950 shadow"
+                  : isDark ? "bg-white/[0.06] text-stone-300 hover:bg-white/10" : "bg-stone-100 text-stone-700 hover:bg-stone-200"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
       </div>
 
-      {msg && (
-        <div className={`px-4 py-3 rounded-2xl text-xs font-bold border ${
-          msg.type === "error"
-            ? (isDark ? "bg-red-500/10 text-red-400 border-red-500/30" : "bg-red-50 text-red-700 border-red-200")
-            : (isDark ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-800 border-emerald-200")
+      {msg.text && (
+        <div className={`p-3.5 rounded-2xl border text-xs font-bold ${
+          msg.type === "success"
+            ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-400"
+            : "bg-rose-500/15 border-rose-500/30 text-rose-400"
         }`}>
           {msg.text}
         </div>
       )}
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: "products", label: `📦 My Products (${products.length})` },
-          { id: "add", label: editingId ? "✏️ Edit Product" : "➕ Add Product for Review" },
-          { id: "sales", label: `💰 Vendor Sales (${sales.length})` },
-        ].map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-black cursor-pointer border transition-all ${
-              tab === t.id
-                ? "bg-emerald-500 text-black border-emerald-400"
-                : isDark
-                  ? "bg-white/[0.04] text-stone-300 border-white/10 hover:bg-white/[0.08]"
-                  : "bg-white text-stone-700 border-stone-200 hover:bg-stone-50"
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {/* TAB: ADD / EDIT */}
-      {tab === "add" && (
-        <form onSubmit={handleProductSubmit} className={`p-5 sm:p-6 rounded-3xl border space-y-4 ${cardBg}`}>
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-black">{editingId ? "✏️ Edit & Re-Submit Product" : "➕ Submit Product to Store Review"}</h2>
-            {editingId && (
-              <button type="button" onClick={resetForm} className={`text-xs font-bold cursor-pointer ${isDark ? "text-rose-400" : "text-rose-600"}`}>
-                Cancel Edit
-              </button>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-[11px] font-bold mb-1">Product Title *</label>
-              <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Organic Ashwagandha 60 Caps" className={inputCls} required />
+      {/* TAB 1: DASHBOARD */}
+      {tab === "dashboard" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-emerald-400 font-bold">My Wallet Balance</div>
+              <div className="text-2xl font-black mt-1">&#8377;{fmt(statusInfo?.vendorWallet)}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">Available for Bank/UPI payout</div>
             </div>
-            <div>
-              <label className="block text-[11px] font-bold mb-1">Category</label>
-              <input value={category} onChange={(e) => setCategory(e.target.value)} placeholder="e.g. Ayurved / Health / Books" className={inputCls} />
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-sky-400 font-bold">Pending Orders to Approve</div>
+              <div className="text-2xl font-black mt-1">{actionRequiredOrders.length}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">{waitingDistOrders.length} awaiting Dist. first</div>
             </div>
-            <div>
-              <label className="block text-[11px] font-bold mb-1">Your Base Price (₹ you want per sale) *</label>
-              <input type="number" min="1" step="0.01" value={vendorBasePrice} onChange={(e) => setVendorBasePrice(e.target.value)} placeholder="e.g. 300" className={inputCls} required />
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-amber-400 font-bold">Live Store Products</div>
+              <div className="text-2xl font-black mt-1">{liveProductsCount}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">{pendingProductsCount} awaiting Admin rate</div>
             </div>
-            <div>
-              <label className="block text-[11px] font-bold mb-1">Suggested MRP (₹, optional)</label>
-              <input type="number" min="0" step="0.01" value={mrp} onChange={(e) => setMrp(e.target.value)} placeholder="e.g. 599" className={inputCls} />
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-purple-400 font-bold">Lifetime Earned</div>
+              <div className="text-2xl font-black mt-1">&#8377;{fmt(statusInfo?.totalVendorEarned)}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">Credited on Admin Final Sale</div>
             </div>
           </div>
 
-          <div>
-            <label className="block text-[11px] font-bold mb-1">Product Description</label>
-            <textarea rows={3} value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Full details, weight, ingredients..." className={inputCls} />
+          <div className={`p-5 rounded-3xl border space-y-2 text-xs ${
+            isDark ? "bg-teal-500/10 border-teal-500/25 text-teal-200" : "bg-teal-50 border-teal-200 text-teal-900"
+          }`}>
+            <div className="font-black uppercase tracking-wider text-teal-400">Vendor Operating Rules (Educa-Veda Policy)</div>
+            <ul className="list-disc pl-5 space-y-1">
+              <li><strong>No Store Ordering:</strong> Vendor can ONLY submit products and verify/approve incoming orders for their products.</li>
+              <li><strong>Base Price vs Store Rate:</strong> Aap sirf product details aur apna wanted Base Price dalenge; Store selling price aur PPC/DRP EducaVeda Admin/Semi-Admin verify karke set karega.</li>
+              <li><strong>4-Stage Final Approval Flow:</strong> User Order Placed -&gt; Distributor Approval -&gt; Your Vendor Approval -&gt; Admin Final Approval.</li>
+              <li><strong>Instant Wallet Credit:</strong> Final sale Admin approval hote hi aapka agreed Base Price seedha My Wallet me credit ho jayega.</li>
+            </ul>
           </div>
-
-          <div>
-            <label className="block text-[11px] font-bold mb-1">Product Image</label>
-            <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="text-xs" />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="px-6 py-3 rounded-2xl text-xs font-black bg-gradient-to-r from-emerald-500 to-teal-500 text-black shadow-lg cursor-pointer disabled:opacity-60"
-          >
-            {submitting ? "Submitting..." : editingId ? "💾 Save & Re-Submit for Review" : "📤 Submit for Admin Review"}
-          </button>
-        </form>
+        </div>
       )}
 
-      {/* TAB: MY PRODUCTS */}
-      {tab === "products" && (
-        <div className="space-y-3">
-          {products.length === 0 ? (
-            <div className={`p-8 rounded-3xl border text-center text-xs ${cardBg} text-stone-400`}>
-              Abhi tak aapne koi product submit nahi kiya. "Add Product for Review" par click karein!
+      {/* TAB 2: PROFILE & OFFICIAL DOCUMENTS */}
+      {tab === "profile" && (
+        <div className="space-y-5">
+          <div className={card}>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-base font-black">Official Onboarding &amp; Legal Documents</h2>
+                <p className="text-xs text-stone-400">View, Print, or Download your official EDUCA-VEDA documents anytime.</p>
+              </div>
+              {profile?.vendorBusinessDetails?.mouAcceptedAt ? (
+                <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-black">
+                  MOU Signed ({new Date(profile.vendorBusinessDetails.mouAcceptedAt).toLocaleDateString("en-IN")})
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[11px] font-black">
+                  MOU Signature Pending
+                </span>
+              )}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {products.map((p) => {
-                const badgeCls =
-                  p.vendorStatus === "approved"
-                    ? (isDark ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300")
-                    : p.vendorStatus === "rejected"
-                      ? (isDark ? "bg-rose-500/15 text-rose-400 border-rose-500/30" : "bg-rose-100 text-rose-700 border-rose-300")
-                      : (isDark ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-100 text-amber-800 border-amber-300")
-                return (
-                  <div key={p._id} className={`p-4 rounded-2xl border flex gap-3.5 ${cardBg}`}>
-                    {p.image ? (
-                      <img
-                        src={p.image.startsWith("http") ? p.image : `${API}/uploads/${p.image}`}
-                        alt={p.title}
-                        className={`w-20 h-20 rounded-xl object-cover shrink-0 ${isDark ? "bg-black/20" : "bg-stone-100"}`}
-                      />
-                    ) : (
-                      <div className={`w-20 h-20 rounded-xl flex items-center justify-center text-2xl shrink-0 ${isDark ? "bg-white/[0.06]" : "bg-stone-100"}`}>📦</div>
-                    )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                onClick={() => setDocModalType("welcome")}
+                className={`p-4 rounded-2xl border text-left cursor-pointer transition-all hover:scale-[1.01] ${
+                  isDark ? "bg-black/35 border-amber-500/25 hover:border-amber-400" : "bg-amber-50 border-amber-200 hover:border-amber-400"
+                }`}
+              >
+                <div className="text-xs font-black text-amber-400 uppercase">Welcome Letter</div>
+                <div className="text-[11px] text-stone-400 mt-1">Official Vendor onboarding letter with ID &amp; payout policy.</div>
+                <div className="text-[10px] font-bold text-emerald-400 mt-2">View / Print PDF -&gt;</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocModalType("certificate")}
+                className={`p-4 rounded-2xl border text-left cursor-pointer transition-all hover:scale-[1.01] ${
+                  isDark ? "bg-black/35 border-emerald-500/25 hover:border-emerald-400" : "bg-emerald-50 border-emerald-200 hover:border-emerald-400"
+                }`}
+              >
+                <div className="text-xs font-black text-emerald-400 uppercase">Registration Certificate</div>
+                <div className="text-[11px] text-stone-400 mt-1">Verified Supplier Registration Certificate ({profile?.name || user?.name}).</div>
+                <div className="text-[10px] font-bold text-emerald-400 mt-2">View / Print PDF -&gt;</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDocModalType("mou")}
+                className={`p-4 rounded-2xl border text-left cursor-pointer transition-all hover:scale-[1.01] ${
+                  isDark ? "bg-black/35 border-sky-500/25 hover:border-sky-400" : "bg-sky-50 border-sky-200 hover:border-sky-400"
+                }`}
+              >
+                <div className="text-xs font-black text-sky-400 uppercase">MOU / Agreement</div>
+                <div className="text-[11px] text-stone-400 mt-1">Supply governance, pricing rights &amp; settlement agreement.</div>
+                <div className="text-[10px] font-bold text-emerald-400 mt-2">View / Sign / Download PDF -&gt;</div>
+              </button>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveProfile} className={card + " space-y-5"}>
+            <div>
+              <h2 className="text-base font-black">Vendor Details &amp; Business KYC</h2>
+              <p className="text-xs text-stone-400">Appears on your Registration Certificate, MOU &amp; admin records.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1">Authorized Person Full Name</label>
+                <input value={pfForm.fullName} onChange={e => setPfForm({ ...pfForm, fullName: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Business / Firm Name</label>
+                <input value={pfForm.businessName} onChange={e => setPfForm({ ...pfForm, businessName: e.target.value })} placeholder="e.g. Herbals India Enterprises" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Registered Phone</label>
+                <input value={pfForm.phone} onChange={e => setPfForm({ ...pfForm, phone: e.target.value })} className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">GST Number (Optional)</label>
+                <input value={pfForm.gstNumber} onChange={e => setPfForm({ ...pfForm, gstNumber: e.target.value })} placeholder="22AAAAA0000A1Z5" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">PAN Number</label>
+                <input value={pfForm.panNumber} onChange={e => setPfForm({ ...pfForm, panNumber: e.target.value })} placeholder="ABCDE1234F" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Aadhar Number</label>
+                <input value={pfForm.aadharNumber} onChange={e => setPfForm({ ...pfForm, aadharNumber: e.target.value })} placeholder="12-digit Aadhar" className={inputCls} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block font-bold mb-1">Registered Warehouse / Dispatch Address</label>
+                <input value={pfForm.address} onChange={e => setPfForm({ ...pfForm, address: e.target.value })} className={inputCls} />
+              </div>
+            </div>
+
+            <div className="pt-4 border-t border-white/10">
+              <h3 className="text-sm font-black mb-1 text-emerald-400">Bank &amp; UPI Payment Details (For Settlement)</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs mt-3">
+                <div>
+                  <label className="block font-bold mb-1">Account Holder Name</label>
+                  <input value={pfForm.accountHolder} onChange={e => setPfForm({ ...pfForm, accountHolder: e.target.value })} className={inputCls} />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Bank Name</label>
+                  <input value={pfForm.bankName} onChange={e => setPfForm({ ...pfForm, bankName: e.target.value })} className={inputCls} />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">Bank Account Number</label>
+                  <input value={pfForm.accountNumber} onChange={e => setPfForm({ ...pfForm, accountNumber: e.target.value })} className={inputCls} />
+                </div>
+                <div>
+                  <label className="block font-bold mb-1">IFSC Code</label>
+                  <input value={pfForm.ifsc} onChange={e => setPfForm({ ...pfForm, ifsc: e.target.value })} className={inputCls} />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block font-bold mb-1">UPI ID (Optional / Quick Settlement)</label>
+                  <input value={pfForm.upiId} onChange={e => setPfForm({ ...pfForm, upiId: e.target.value })} placeholder="name@upi" className={inputCls} />
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={pfSaving}
+              className="px-6 py-3 rounded-xl bg-teal-500 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer hover:brightness-110 disabled:opacity-50"
+            >
+              {pfSaving ? "Saving..." : "Save Profile & Payment Details"}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 3: PRODUCT LISTING (Vendor sets details + Base Price ONLY) */}
+      {tab === "products" && (
+        <div className="space-y-5">
+          <form onSubmit={handleSubmitProduct} className={card + " space-y-4"}>
+            <div>
+              <h2 className="text-base font-black">Submit New Product Request to Educa-Veda</h2>
+              <p className="text-xs text-stone-400">
+                Yahan sirf apni product details aur apna wanted Base Price (&#8377;) dalein. Store rate &amp; customer MRP sirf Educa-Veda Admin/Semi-Admin verification ke baad decide aur set karega.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div>
+                <label className="block font-bold mb-1">Product Name / Title *</label>
+                <input value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Pure Himalayan Shilajit 20g" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Your Wanted Base Price (&#8377;) *</label>
+                <input type="number" min="1" value={basePrice} onChange={e => setBasePrice(e.target.value)} placeholder="e.g. 500" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Category</label>
+                <input value={category} onChange={e => setCategory(e.target.value)} placeholder="e.g. Energy & Immunity" className={inputCls} />
+              </div>
+              <div>
+                <label className="block font-bold mb-1">Product Photo</label>
+                <input type="file" accept="image/*" onChange={e => setImageFile(e.target.files?.[0] || null)} className={inputCls} />
+              </div>
+            </div>
+            <div className="text-xs">
+              <label className="block font-bold mb-1">Complete Product Details &amp; Ingredients</label>
+              <textarea value={description} onChange={e => setDescription(e.target.value)} rows={3} placeholder="Ingredients, dosage, packaging weight, benefits..." className={inputCls} />
+            </div>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-6 py-3 rounded-xl bg-amber-500 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer hover:brightness-110 disabled:opacity-50"
+            >
+              {submitting ? "Submitting..." : "Submit Product For Educa-Veda Approval"}
+            </button>
+          </form>
+
+          <div className={card + " space-y-4"}>
+            <h2 className="text-base font-black">My Submitted Products ({products.length})</h2>
+            {products.length === 0 ? (
+              <div className="text-xs text-stone-400">Abhi tak koi product submit nahi kiya gaya hai.</div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {products.map(p => (
+                  <div key={p._id} className={`p-4 rounded-2xl border flex gap-3 ${isDark ? "bg-black/30 border-white/10" : "bg-stone-50 border-stone-200"}`}>
+                    <img src={resolveImg(p.image)} alt={p.title} className="w-20 h-20 rounded-xl object-cover shrink-0" />
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="text-sm font-black truncate">{p.title}</h3>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black border shrink-0 uppercase ${badgeCls}`}>
-                          {p.vendorStatus === "approved" ? "Live" : p.vendorStatus === "rejected" ? "Rejected" : "Pending Review"}
+                        <div className="font-black text-sm truncate">{p.title}</div>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 ${
+                          p.vendorStatus === "approved"
+                            ? "bg-emerald-500/20 text-emerald-400"
+                            : p.vendorStatus === "rejected"
+                              ? "bg-rose-500/20 text-rose-400"
+                              : "bg-amber-500/20 text-amber-400"
+                        }`}>
+                          {p.vendorStatus === "pending_review" ? "Pending Verification" : p.vendorStatus}
                         </span>
                       </div>
                       <div className="text-xs font-mono">
-                        Your Base: <strong className={isDark ? "text-emerald-400" : "text-emerald-700"}>₹{p.vendorBasePrice ?? p.price}</strong>
-                        {p.vendorStatus === "approved" && (
-                          <span className={`ml-2 ${isDark ? "text-sky-400" : "text-sky-700"}`}>· Store Price: <strong>₹{p.price}</strong></span>
+                        Your Base Price: <strong className="text-emerald-400">&#8377;{fmt(p.vendorBasePrice ?? p.price)}</strong>
+                        {p.vendorStatus === "approved" && p.price > (p.vendorBasePrice || 0) && (
+                          <span className="text-stone-400"> | Approved Store Rate: <strong>&#8377;{fmt(p.price)}</strong></span>
                         )}
                       </div>
                       {p.vendorNote && (
-                        <div className={`text-[11px] ${isDark ? "text-amber-400" : "text-amber-700"}`}>📝 Admin Note: {p.vendorNote}</div>
+                        <div className="text-[11px] text-amber-400 font-semibold">Educa-Veda Note: {p.vendorNote}</div>
                       )}
-                      <div className="flex gap-2 pt-1">
-                        <button type="button" onClick={() => startEdit(p)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${isDark ? "bg-sky-500/15 text-sky-400" : "bg-sky-100 text-sky-700"}`}>
-                          Edit
-                        </button>
-                        <button type="button" onClick={() => handleDelete(p._id)} className={`px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${isDark ? "bg-rose-500/15 text-rose-400" : "bg-rose-100 text-rose-700"}`}>
-                          Remove
+                      <div className="pt-1">
+                        <button
+                          onClick={() => handleDeleteProduct(p._id)}
+                          className="text-[11px] font-bold text-rose-400 hover:underline cursor-pointer"
+                        >
+                          Remove Product
                         </button>
                       </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: ORDERS (PENDING / PAST - 4-STAGE APPROVAL) */}
+      {tab === "orders" && (
+        <div className={card + " space-y-4"}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-black">Incoming Product Orders (4-Stage Verification)</h2>
+              <p className="text-xs text-stone-400">
+                Flow: User Order Placed -&gt; Distributor Approval -&gt; Your Vendor Approval -&gt; Admin Final Approval (Payout triggers on Final Approval).
+              </p>
+            </div>
+            <div className="flex gap-1.5">
+              <button
+                type="button"
+                onClick={() => setOrderSubTab("pending")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer ${
+                  orderSubTab === "pending" ? "bg-amber-500 text-stone-950" : isDark ? "bg-white/10 text-stone-300" : "bg-stone-100 text-stone-700"
+                }`}
+              >
+                Pending Orders ({actionRequiredOrders.length + waitingDistOrders.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setOrderSubTab("past")}
+                className={`px-3 py-1.5 rounded-xl text-xs font-black cursor-pointer ${
+                  orderSubTab === "past" ? "bg-emerald-500 text-stone-950" : isDark ? "bg-white/10 text-stone-300" : "bg-stone-100 text-stone-700"
+                }`}
+              >
+                Past / Processed ({pastOrders.length})
+              </button>
+            </div>
+          </div>
+
+          {shownOrders.length === 0 ? (
+            <div className="p-8 text-center text-xs text-stone-400 border border-dashed border-white/10 rounded-2xl">
+              {orderSubTab === "pending" ? "Abhi koi pending vendor order nahi hai." : "Abhi koi processed/past vendor order nahi hai."}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {shownOrders.map(o => {
+                const actionable = canVendorAct(o)
+                const waitingDist = o.status === "pending" && o.hasDistributor && !o.distributorApproved
+                return (
+                  <div key={o._id} className={`p-4 rounded-2xl border space-y-3 ${isDark ? "bg-black/35 border-white/10" : "bg-stone-50 border-stone-200"}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-black text-amber-400 text-xs">#{String(o._id).slice(-6)}</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                            o.status === "confirmed" ? "bg-emerald-500/20 text-emerald-400"
+                            : o.status === "vendor_approved" ? "bg-teal-500/20 text-teal-400"
+                            : o.status === "dist_approved" ? "bg-sky-500/20 text-sky-400"
+                            : o.status === "rejected" ? "bg-rose-500/20 text-rose-400"
+                            : "bg-amber-500/20 text-amber-400"
+                          }`}>
+                            {o.status}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold mt-1">
+                          Customer: {o.customerName} {o.phone ? `(${o.phone})` : ""}
+                        </div>
+                        {o.address && <div className="text-[11px] text-stone-400">{o.address}</div>}
+                      </div>
+                      <div className="text-right font-mono">
+                        <div className="text-[10px] text-stone-400">Your Base Payout</div>
+                        <div className="text-base font-black text-emerald-400">&#8377;{fmt(o.vendorPayoutTotal)}</div>
+                        <div className="text-[10px] text-stone-400">{new Date(o.createdAt).toLocaleDateString("en-IN")}</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                      {(o.vendorItems || []).map((vi, idx) => (
+                        <div key={idx} className={`p-2 rounded-xl border flex justify-between ${isDark ? "bg-black/30 border-white/10" : "bg-white border-stone-200"}`}>
+                          <span className="font-bold">{vi.title} x {vi.qty}</span>
+                          <span className="font-mono text-emerald-400">&#8377;{fmt(vi.payoutAmount)}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10 text-[11px] font-mono">
+                      <div>
+                        Stage: {o.distributorApproved ? "[1 Dist OK]" : o.hasDistributor ? "[1 Dist Pending]" : "[Direct]"}
+                        {" -> "}
+                        {o.vendorApproved ? "[2 Vendor OK]" : "[2 Vendor Pending]"}
+                        {" -> "}
+                        {o.status === "confirmed" ? "[3 Admin Final OK]" : "[3 Admin Pending]"}
+                      </div>
+
+                      {actionable && (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => { setOrderActionModal({ order: o, action: "reject" }); setOrderNote("") }}
+                            className="px-3 py-1.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 font-black cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => { setOrderActionModal({ order: o, action: "approve" }); setOrderNote("") }}
+                            className="px-3.5 py-1.5 rounded-xl bg-teal-500 text-stone-950 font-black cursor-pointer"
+                          >
+                            Approve Vendor Stage
+                          </button>
+                        </div>
+                      )}
+                      {waitingDist && (
+                        <span className="text-amber-400 font-bold">Waiting Distributor approval first</span>
+                      )}
+                      {o.status === "vendor_approved" && (
+                        <span className="text-teal-400 font-bold">Approved by You - Awaiting Admin Final Sale Confirm</span>
+                      )}
+                      {o.status === "confirmed" && (
+                        <span className="text-emerald-400 font-black">Settled to My Wallet</span>
+                      )}
                     </div>
                   </div>
                 )
@@ -406,31 +806,111 @@ export default function VendorPanel({ setPage }) {
         </div>
       )}
 
-      {/* TAB: SALES */}
-      {tab === "sales" && (
-        <div className={`p-5 rounded-3xl border space-y-3 ${cardBg}`}>
-          <h2 className="text-sm font-black">💰 Confirmed Vendor Sales & Payout Log</h2>
-          {sales.length === 0 ? (
-            <p className={`text-xs py-6 text-center ${isDark ? "text-stone-400" : "text-stone-500"}`}>Abhi tak aapke vendor products par koi confirmed sale nahi hui.</p>
-          ) : (
-            <div className={`divide-y ${isDark ? "divide-white/[0.06]" : "divide-stone-200"}`}>
-              {sales.map((s) => (
-                <div key={s._id} className="py-3 flex items-center justify-between text-xs">
-                  <div>
-                    <div className="font-bold">Order #{String(s.orderId?._id || s.orderId).slice(-6)}</div>
-                    <div className={`text-[10px] font-mono ${isDark ? "text-stone-400" : "text-stone-500"}`}>
-                      {new Date(s.createdAt).toLocaleString("en-IN")}
+      {/* TAB 5: MY WALLET */}
+      {tab === "wallet" && (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-emerald-400 font-bold">My Wallet Balance</div>
+              <div className="text-2xl font-black mt-1">&#8377;{fmt(statusInfo?.vendorWallet)}</div>
+              <button
+                type="button"
+                onClick={() => setPage && setPage("withdrawal-request")}
+                className="mt-3 px-4 py-2 rounded-xl bg-emerald-500 text-stone-950 font-black text-xs cursor-pointer"
+              >
+                Request Withdrawal
+              </button>
+            </div>
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-amber-400 font-bold">Total Credited (Final Sales)</div>
+              <div className="text-2xl font-black mt-1">&#8377;{fmt(statusInfo?.totalVendorEarned)}</div>
+              <div className="text-[11px] text-stone-400 mt-1">Credited upon Admin Final Approval</div>
+            </div>
+            <div className={card}>
+              <div className="text-[10px] font-mono uppercase text-sky-400 font-bold">Total Withdrawn</div>
+              <div className="text-2xl font-black mt-1">&#8377;{fmt(statusInfo?.totalVendorWithdrawn)}</div>
+              <div className="text-[11px] text-stone-400 mt-1">
+                {profile?.vendorPaymentDetails?.bankName || profile?.vendorPaymentDetails?.upiId || "Configure Bank/UPI in Profile"}
+              </div>
+            </div>
+          </div>
+
+          <div className={card + " space-y-4"}>
+            <h2 className="text-base font-black">My Wallet Payout Ledger ({sales.length})</h2>
+            {sales.length === 0 ? (
+              <div className="text-xs text-stone-400">Abhi tak aapke approved products par final order payout credit nahi hua hai.</div>
+            ) : (
+              <div className="space-y-2">
+                {sales.map(s => (
+                  <div key={s._id} className={`p-3 rounded-xl border flex flex-wrap justify-between gap-2 text-xs ${isDark ? "bg-black/30 border-white/10" : "bg-stone-50 border-stone-200"}`}>
+                    <div>
+                      <div className="font-bold">Order #{String(s.orderId?._id || s.orderId).slice(-6)}</div>
+                      <div className="text-[11px] text-stone-400">{new Date(s.createdAt).toLocaleString("en-IN")}</div>
+                    </div>
+                    <div className="font-mono font-black text-emerald-400 text-sm">
+                      +&#8377;{fmt(s.rupeeValue)}
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className={`text-sm font-black ${isDark ? "text-emerald-400" : "text-emerald-700"}`}>+ ₹{(s.rupeeValue || 0).toLocaleString("en-IN")}</div>
-                    <div className={`text-[10px] ${isDark ? "text-stone-400" : "text-stone-500"}`}>Credited to Vendor Wallet</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
+      )}
+
+      {/* Vendor Order Approve / Reject Modal */}
+      {orderActionModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className={`w-full max-w-md rounded-3xl border p-5 space-y-4 ${
+            isDark ? "bg-[#111713] border-white/15 text-white" : "bg-white border-stone-200 text-stone-900"
+          }`}>
+            <h3 className="text-base font-black">
+              {orderActionModal.action === "approve"
+                ? `Approve Order #${String(orderActionModal.order._id).slice(-6)}`
+                : `Reject Order #${String(orderActionModal.order._id).slice(-6)}`}
+            </h3>
+            <p className="text-xs text-stone-400">
+              {orderActionModal.action === "approve"
+                ? `Your base payout (\u20B9${fmt(orderActionModal.order.vendorPayoutTotal)}) will credit to My Wallet after Admin Final Approval.`
+                : "Reject karne par yeh order cancel mark ho jayega."}
+            </p>
+            <textarea
+              value={orderNote}
+              onChange={e => setOrderNote(e.target.value)}
+              rows={3}
+              placeholder="Dispatch / quality / rejection note (optional)..."
+              className={inputCls}
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setOrderActionModal(null)}
+                className="flex-1 py-2.5 rounded-xl bg-white/10 text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={orderBusy}
+                onClick={handleOrderDecision}
+                className={`flex-1 py-2.5 rounded-xl text-xs font-black cursor-pointer ${
+                  orderActionModal.action === "approve" ? "bg-teal-500 text-stone-950" : "bg-rose-600 text-white"
+                }`}
+              >
+                {orderBusy ? "Processing..." : orderActionModal.action === "approve" ? "Confirm Vendor Approve" : "Confirm Reject"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {docModalType && (
+        <VendorDocsModal
+          docType={docModalType}
+          profile={profile || user}
+          onClose={() => setDocModalType(null)}
+          onAcceptMou={handleAcceptMou}
+        />
       )}
     </div>
   )

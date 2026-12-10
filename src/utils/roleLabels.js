@@ -10,6 +10,8 @@
 
 export const ROLE_LABELS = {
   admin:       "Admin",
+  semi_admin:  "Semi-Admin",
+  vendor:      "Vendor",
   distributor: "Distributor",
   super_ds:    "Super DS",
   digital_marketing: "Digital Marketing",

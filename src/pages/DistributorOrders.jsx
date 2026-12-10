@@ -502,6 +502,13 @@ export default function DistributorOrders() {
                                 <div className="text-[9.5px] text-stone-400 font-mono mt-0.5">{fmtDate(order.confirmedAt)}</div>
                               )}
                             </span>
+                          ) : order.status === "vendor_approved" ? (
+                            <span className="text-[11px] font-bold text-teal-400 font-mono">
+                              Vendor Approved - Awaiting Admin Final
+                              {order.vendorApprovedAt && (
+                                <div className="text-[9.5px] text-stone-400 font-mono mt-0.5">{fmtDate(order.vendorApprovedAt)}</div>
+                              )}
+                            </span>
                           ) : order.status === "dist_approved" ? (
                             <span className="text-[11px] font-bold text-sky-500 font-mono">
                               ⏳ Awaiting Admin Final

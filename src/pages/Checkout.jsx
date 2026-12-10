@@ -321,6 +321,23 @@ export default function Checkout({ setPage }) {
     }
   }
 
+  if (user?.role === "vendor") {
+    return (
+      <div style={{ maxWidth:520, margin:"0 auto", background:"#fff", borderRadius:16, padding:32, textAlign:"center", boxShadow:"0 4px 24px rgba(0,0,0,0.08)" }}>
+        <h2 style={{ fontSize:18, fontWeight:800, color:"#b45309", marginBottom:8 }}>Vendor Checkout Restricted</h2>
+        <p style={{ fontSize:13, color:"#475569", marginBottom:16 }}>
+          Vendor accounts cannot place customer/self orders. Please manage your incoming product orders inside Vendor Panel.
+        </p>
+        <button
+          onClick={() => setPage && setPage("vendor-panel")}
+          style={{ background:"#0f766e", color:"#fff", border:"none", borderRadius:10, padding:"10px 20px", fontWeight:700, fontSize:13, cursor:"pointer" }}
+        >
+          Open Vendor Panel
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div style={{ maxWidth:520, margin:"0 auto", fontFamily:"system-ui,sans-serif" }}>
       <div style={{ background:"#fff", borderRadius:14, boxShadow:"0 4px 24px rgba(0,0,0,0.08)", overflow:"hidden" }}>

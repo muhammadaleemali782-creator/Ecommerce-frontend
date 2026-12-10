@@ -129,12 +129,17 @@ function NormalInvoice({ order, settings, theme, invNo, meta, viewerRole }) {
       {/* STAGE TRACKER */}
       <div style={{background:tc?`${paperBg}cc`:"#f8fafc",borderBottom:`1px solid ${border}`,padding:"16px 32px"}}>
         <div style={{display:"flex",alignItems:"center"}}>
-          {[
+          {(order.requiresVendorApproval ? [
+            {key:"pending",label:"Order Placed",icon:"cart"},
+            {key:"dist_approved",label:"Dist. Approved",icon:"check"},
+            {key:"vendor_approved",label:"Vendor Approved",icon:"check"},
+            {key:"confirmed",label:"Admin Final Confirmed",icon:"flag"},
+          ] : [
             {key:"pending",label:"Order Placed",icon:"cart"},
             {key:"dist_approved",label:"Dist. Approved",icon:"check"},
             {key:"confirmed",label:"Confirmed",icon:"flag"},
-          ].map((stage,idx,arr)=>{
-            const order2=["pending","dist_approved","confirmed"]
+          ]).map((stage,idx,arr)=>{
+            const order2 = arr.map(s => s.key)
             const curIdx=order.status==="rejected"?-1:order2.indexOf(order.status)
             const isDone=order2.indexOf(stage.key)<curIdx
             const isCur=stage.key===order.status

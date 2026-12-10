@@ -34,6 +34,8 @@ export default function AdminPPCSettings() {
   })
   const [weeklyCheckBusy, setWeeklyCheckBusy] = useState(false)
   const [companyAccount, setCompanyAccount] = useState(null)
+  const [distWallet, setDistWallet] = useState(null)
+  const [closingBusy, setClosingBusy] = useState(false)
 
   // ✅ Dynamic Level Hierarchies
   const [distLevels, setDistLevels] = useState([
@@ -63,14 +65,22 @@ export default function AdminPPCSettings() {
       const token = localStorage.getItem("token")
       if (!token) return
       
-      const [res, compRes] = await Promise.all([
+      const [res, compRes, dwRes] = await Promise.all([
         fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings`, {
           headers: { "Authorization": `Bearer ${token}` }
         }),
         fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings/company-account`, {
           headers: { "Authorization": `Bearer ${token}` }
         }).catch(() => null),
+        fetch(`${import.meta.env.VITE_API_URL}/api/ppc-settings/distribution-wallet`, {
+          headers: { "Authorization": `Bearer ${token}` }
+        }).catch(() => null),
       ])
+
+      if (dwRes && dwRes.ok) {
+        const dwData = await dwRes.json()
+        if (dwData?.success) setDistWallet(dwData)
+      }
 
       if (compRes && compRes.ok) {
         const compData = await compRes.json()
@@ -392,15 +402,132 @@ export default function AdminPPCSettings() {
           <h1 className={`text-xl sm:text-2xl font-black uppercase tracking-tight ${
             isDark ? "text-white" : "text-stone-900"
           }`}>
-            PPC Calibration & Reward Settings
+            Distribution Wallet, Closing & Profit Rules
           </h1>
           <p className={`text-xs font-medium mt-0.5 ${
             isDark ? "text-stone-400" : "text-stone-600"
           }`}>
-            Configure base valuation, commission distribution algorithms, thresholds, and tier milestone rewards.
+            Live DPC / DPM / DPQ qualification counters, per-closing payouts, and configurable profit percentages (DRP, Direct Selling, Direct Team & Distributorship Profit).
           </p>
         </div>
       </div>
+
+      {/* DISTRIBUTION WALLET (DPC / DPM / DPQ) & CLOSING */}
+      {distWallet && (
+        <div className={`p-5 sm:p-6 rounded-3xl border space-y-5 ${
+          isDark ? "bg-[#111713] border-amber-500/25" : "bg-white border-amber-200 shadow-sm"
+        }`}>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-mono font-black uppercase tracking-widest text-amber-500">
+                DISTRIBUTION WALLET (DPC / DPM / DPQ) & CLOSING
+              </div>
+              <h2 className="text-base sm:text-lg font-black mt-0.5">
+                Qualification Point Counters & Distribution Per Closing
+              </h2>
+            </div>
+            <button
+              type="button"
+              disabled={closingBusy}
+              onClick={async () => {
+                if (!window.confirm("Distribute open Royalty Closing Pool to active Distributors now?")) return
+                try {
+                  setClosingBusy(true)
+                  const token = localStorage.getItem("token")
+                  const res = await fetch(`${import.meta.env.VITE_API_URL}/api/royalty/disburse`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                    body: JSON.stringify({})
+                  })
+                  const d = await res.json()
+                  if (!res.ok) throw new Error(d.message || "Closing failed")
+                  alert(d.message || "Closing distributed!")
+                  fetchSettings()
+                } catch (err) {
+                  alert(err.message)
+                } finally {
+                  setClosingBusy(false)
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              {closingBusy ? "Closing..." : "Run Distribution Closing"}
+            </button>
+          </div>
+
+          {/* DPC / DPM / DPQ Qualification Counters */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {[
+              { code: "DPC", title: "Daily Point Counter (Today IST)", data: distWallet.counters?.dpc, border: "border-emerald-500/30", badge: "text-emerald-400" },
+              { code: "DPM", title: "Monthly Point Counter (This Month)", data: distWallet.counters?.dpm, border: "border-sky-500/30", badge: "text-sky-400" },
+              { code: "DPQ", title: `Quarterly Point Counter (Q${distWallet.windows?.currentQuarter || 1})`, data: distWallet.counters?.dpq, border: "border-purple-500/30", badge: "text-purple-400" },
+            ].map(item => (
+              <div key={item.code} className={`p-4 rounded-2xl border space-y-2 ${
+                isDark ? `bg-black/35 ${item.border}` : `bg-stone-50 ${item.border}`
+              }`}>
+                <div className="flex items-center justify-between">
+                  <span className={`text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded-full bg-white/10 ${item.badge}`}>
+                    {item.code}
+                  </span>
+                  <span className="text-[11px] font-mono text-stone-400">
+                    {item.data?.orders || 0} confirmed orders
+                  </span>
+                </div>
+                <div className="text-xl sm:text-2xl font-black font-mono">
+                  {(item.data?.totalPPC || 0).toLocaleString("en-IN")} <span className="text-xs font-bold text-amber-400">PPC Pts</span>
+                </div>
+                <div className="text-[11px] font-mono text-stone-400 flex justify-between">
+                  <span>Turnover: &#8377;{(item.data?.salesRupees || 0).toLocaleString("en-IN")}</span>
+                  <span>Pool Est: &#8377;{(item.data?.royaltyPoolEstimateRupees || 0).toLocaleString("en-IN")}</span>
+                </div>
+                <p className="text-[10px] text-stone-400">{item.title}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* 4 Profit Heads & Closing Summary */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className={`p-3.5 rounded-2xl border ${isDark ? "bg-emerald-500/10 border-emerald-500/25" : "bg-emerald-50 border-emerald-200"}`}>
+              <div className="text-[10px] font-mono font-black uppercase text-emerald-500">1. Direct Retail Profit</div>
+              <div className="text-lg font-black font-mono mt-1">&#8377;{(distWallet.counters?.dpm?.directRetailProfit || 0).toLocaleString("en-IN")}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">
+                Rate: {distWallet.rates?.drpDefaultType === "fixed" ? `\u20B9${distWallet.rates?.drpDefaultValue} fixed` : `${distWallet.rates?.drpDefaultValue ?? 10}%`} · Today: &#8377;{(distWallet.counters?.dpc?.directRetailProfit || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl border ${isDark ? "bg-sky-500/10 border-sky-500/25" : "bg-sky-50 border-sky-200"}`}>
+              <div className="text-[10px] font-mono font-black uppercase text-sky-500">2. Direct Selling Profit</div>
+              <div className="text-lg font-black font-mono mt-1">&#8377;{(distWallet.counters?.dpm?.directSellingProfit || 0).toLocaleString("en-IN")}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">
+                Slot 1 Share: {distWallet.rates?.equalThreeWaySplit ? "33.34%" : `${distWallet.rates?.distributionRates?.direct || 50}%`} · Today: &#8377;{(distWallet.counters?.dpc?.directSellingProfit || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl border ${isDark ? "bg-indigo-500/10 border-indigo-500/25" : "bg-indigo-50 border-indigo-200"}`}>
+              <div className="text-[10px] font-mono font-black uppercase text-indigo-400">3. Direct Team Profit</div>
+              <div className="text-lg font-black font-mono mt-1">&#8377;{(distWallet.counters?.dpm?.directTeamProfit || 0).toLocaleString("en-IN")}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">
+                Slot 2 Share: {distWallet.rates?.equalThreeWaySplit ? "33.33%" : `${distWallet.rates?.distributionRates?.parent || 25}%`} · Today: &#8377;{(distWallet.counters?.dpc?.directTeamProfit || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+
+            <div className={`p-3.5 rounded-2xl border ${isDark ? "bg-purple-500/10 border-purple-500/25" : "bg-purple-50 border-purple-200"}`}>
+              <div className="text-[10px] font-mono font-black uppercase text-purple-400">4. Distributorship Profit</div>
+              <div className="text-lg font-black font-mono mt-1">&#8377;{(distWallet.counters?.dpm?.distributorshipProfit || 0).toLocaleString("en-IN")}</div>
+              <div className="text-[10.5px] text-stone-400 mt-0.5">
+                Slot 3: {distWallet.rates?.equalThreeWaySplit ? "33.33%" : `${distWallet.rates?.distributionRates?.distributor || 25}%`} + Open Closing Pool: &#8377;{(distWallet.closing?.openCyclePoolRupees || 0).toLocaleString("en-IN")}
+              </div>
+            </div>
+          </div>
+
+          <div className={`p-3 rounded-xl border text-[11px] font-mono flex flex-wrap items-center justify-between gap-2 ${
+            isDark ? "bg-black/30 border-white/10 text-stone-300" : "bg-stone-50 border-stone-200 text-stone-700"
+          }`}>
+            <span>Closing Payout Day: <strong>{distWallet.rates?.salaryPayoutDay || 1} of Month</strong> | Open Closing Cycle: <strong>{distWallet.closing?.openCycleTotalPPC || 0} PPC</strong> (&#8377;{(distWallet.closing?.openCyclePoolRupees || 0).toLocaleString("en-IN")})</span>
+            <span>All-Time Vendor Base Settled: <strong>&#8377;{(distWallet.counters?.allTime?.vendorPayoutRupees || 0).toLocaleString("en-IN")}</strong> | Last Closing: <strong>{distWallet.closing?.lastDistributedAt ? new Date(distWallet.closing.lastDistributedAt).toLocaleDateString("en-IN") : "Not closed yet"}</strong></span>
+          </div>
+        </div>
+      )}
 
       {/* ── DISTRIBUTION QUICK CARDS ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

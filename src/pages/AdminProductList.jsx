@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react"
 import { useTheme } from "../context/ThemeContext"
+import { useAuth } from "../context/AuthContext"
 import EducaLogo from "../components/EducaLogo"
 import { ProductCardSkeleton } from "../components/Skeleton"
 
@@ -12,6 +13,8 @@ const resolveImg = (img) => {
 
 export default function AdminProductList({ setPage }) {
   const { isDark } = useTheme()
+  const { user } = useAuth() || {}
+  const isSemiAdmin = user?.role === "semi_admin"
   const [products, setProducts]   = useState([])
   const [users, setUsers]         = useState([])
   const [loading, setLoading]     = useState(false)
@@ -306,10 +309,10 @@ export default function AdminProductList({ setPage }) {
   }
 
   useEffect(() => {
-    loadProducts()
+    if (!isSemiAdmin) loadProducts()
     loadUsers()
     loadVendorProducts()
-  }, [])
+  }, [isSemiAdmin])
 
   /* ================= DELETE EVERYWHERE ================= */
   const deleteProduct = async (id) => {
@@ -447,12 +450,14 @@ export default function AdminProductList({ setPage }) {
           <h1 className={`text-xl sm:text-2xl font-black uppercase tracking-tight ${
             isDark ? "text-white" : "text-stone-900"
           }`}>
-            Product Management & User Assignment
+            {isSemiAdmin ? "Vendor Product Requests (Set Store Rate & Publish)" : "Product Management & User Assignment"}
           </h1>
             <p className={`text-xs font-medium mt-0.5 ${
               isDark ? "text-stone-400" : "text-stone-600"
             }`}>
-              Total Available Products: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{products.length}</span> · Total Registered Users: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{users.length}</span>
+              {isSemiAdmin
+                ? `Vendor Requested Products: ${vendorProducts.length} (${vendorProducts.filter(v => v.vendorStatus === "pending_review").length} Pending Verification)`
+                : <>Total Available Products: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{products.length}</span> · Total Registered Users: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{users.length}</span></>}
             </p>
           </div>
         </div>
@@ -471,7 +476,7 @@ export default function AdminProductList({ setPage }) {
               }`}
             />
           </div>
-          {setPage && (
+          {!isSemiAdmin && setPage && (
             <button
               onClick={() => setPage("admin-add-product")}
               className={`px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 whitespace-nowrap shadow-sm ${

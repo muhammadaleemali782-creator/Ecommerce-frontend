@@ -158,6 +158,29 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
         ...(safeUser?.isVendor ? [{ label: "🛍️ VENDOR PANEL", pg: "vendor-panel" }] : []),
       ]
     },
+    semi_admin: {
+      label: "SEMI-ADMIN PANEL",
+      color: isDark ? "text-amber-400" : "text-amber-700",
+      links: [
+        { label: "SEMI-ADMIN HOME", pg: "admin" },
+        { label: "VENDOR PRODUCTS", pg: "admin-products" },
+        { label: "USER CONVERSION", pg: "admin-users" },
+        { label: "REQUESTS", pg: "admin-requests", badge: pageBadge["admin-requests"] },
+        { label: "REQ HISTORY", pg: "admin-requests-history" },
+        { label: "DISTRIBUTION WALLET", pg: "admin-ppc-settings" },
+        { label: "ROYALTY CLOSING", pg: "admin-royalty" },
+        { label: "NETWORK VIEW", pg: "admin-network" },
+      ]
+    },
+    vendor: {
+      label: "VENDOR ACCOUNT",
+      color: isDark ? "text-teal-400" : "text-teal-700",
+      links: [
+        { label: "VENDOR PANEL", pg: "vendor-panel" },
+        { label: "MY WALLET WITHDRAW", pg: "withdrawal-request" },
+        { label: "MY PROFILE", pg: "my-profile" },
+      ]
+    },
     user: {
       label: "MY ACCOUNT",
       color: isDark ? "text-violet-400" : "text-violet-700",
@@ -174,7 +197,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   }
 
   const baseRoleData = loggedIn ? (roleNavItems[role] || roleNavItems.user) : null
-  const canRequestVendor = loggedIn && role !== "admin" && role !== "digital_marketing"
+  const canRequestVendor = loggedIn && !["admin", "semi_admin", "vendor", "digital_marketing"].includes(role)
   const currentRoleData = baseRoleData ? {
     ...baseRoleData,
     links: canRequestVendor && !safeUser?.isVendor
@@ -293,7 +316,9 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
           }`}>
             NAVIGATE
           </div>
-          {publicLinks.map((link, i) => <NavLink key={i} link={link} i={i} />)}
+          {publicLinks
+            .filter(link => !(loggedIn && role === "vendor" && link.pg === "store"))
+            .map((link, i) => <NavLink key={i} link={link} i={i} />)}
         </div>
       )}
 
@@ -311,31 +336,49 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
   )
 
   // ── Role avatar color ──
-  const roleDisplayName = role === "super_ds" ? "SUPER DS" : role === "seller" ? "DIRECT SELLER (DS)" : role === "digital_marketing" ? "DIGITAL MARKETING" : role
+  const roleDisplayName = role === "super_ds"
+    ? "SUPER DS"
+    : role === "semi_admin"
+      ? "SEMI ADMIN"
+      : role === "vendor"
+        ? "VENDOR"
+        : role === "seller"
+          ? "DIRECT SELLER (DS)"
+          : role === "digital_marketing"
+            ? "DIGITAL MARKETING"
+            : role
 
   const avatarClass = role === "admin"
     ? "bg-blue-500/20 text-blue-500 border-blue-500/40"
-    : role === "distributor"
-      ? "bg-sky-400/20 text-sky-500 border-sky-500/40"
-      : role === "super_ds"
-        ? "bg-cyan-400/20 text-cyan-400 border-cyan-400/40"
-        : role === "digital_marketing"
-          ? "bg-fuchsia-400/20 text-fuchsia-400 border-fuchsia-400/40"
-          : role === "seller"
-            ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
-            : "bg-violet-400/20 text-violet-500 border-violet-500/40"
+    : role === "semi_admin"
+      ? "bg-amber-400/20 text-amber-400 border-amber-400/40"
+      : role === "vendor"
+        ? "bg-teal-400/20 text-teal-400 border-teal-400/40"
+        : role === "distributor"
+          ? "bg-sky-400/20 text-sky-500 border-sky-500/40"
+          : role === "super_ds"
+            ? "bg-cyan-400/20 text-cyan-400 border-cyan-400/40"
+            : role === "digital_marketing"
+              ? "bg-fuchsia-400/20 text-fuchsia-400 border-fuchsia-400/40"
+              : role === "seller"
+                ? "bg-emerald-400/20 text-emerald-500 border-emerald-500/40"
+                : "bg-violet-400/20 text-violet-500 border-violet-500/40"
 
   const roleTagClass = role === "admin"
     ? "bg-blue-600/15 text-amber-600 border-blue-500/30"
-    : role === "distributor"
-      ? "bg-sky-500/15 text-sky-600 border-sky-500/30"
-      : role === "super_ds"
-        ? "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
-        : role === "digital_marketing"
-          ? "bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30"
-        : role === "seller"
-          ? "bg-emerald-500/15 text-emerald-600 border-emerald-500/30"
-          : "bg-violet-500/15 text-violet-600 border-violet-500/30"
+    : role === "semi_admin"
+      ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+      : role === "vendor"
+        ? "bg-teal-500/15 text-teal-400 border-teal-500/30"
+        : role === "distributor"
+          ? "bg-sky-500/15 text-sky-600 border-sky-500/30"
+          : role === "super_ds"
+            ? "bg-cyan-500/15 text-cyan-500 border-cyan-500/30"
+            : role === "digital_marketing"
+              ? "bg-fuchsia-500/15 text-fuchsia-400 border-fuchsia-500/30"
+            : role === "seller"
+              ? "bg-emerald-500/15 text-emerald-600 border-emerald-500/30"
+              : "bg-violet-500/15 text-violet-600 border-violet-500/30"
 
   return (
     <>

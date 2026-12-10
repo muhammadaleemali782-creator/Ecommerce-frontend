@@ -274,12 +274,12 @@ function AppContent() {
 
         case "admin-royalty":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminRoyaltyManagement setPage={setPage} />
 
         case "withdrawal-request":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","super_ds","seller"].includes(role) && !safeUser?.isVendor && !(safeUser?.vendorWallet > 0))
+          if (!["vendor","distributor","super_ds","seller"].includes(role) && !safeUser?.isVendor && !(safeUser?.vendorWallet > 0))
             return <div style={{padding:24,color:"#dc2626",fontWeight:700}}>🚫 Unauthorized for Withdrawal</div>
           return <WithdrawalRequest />
 
@@ -309,15 +309,16 @@ function AppContent() {
         case "dashboard":
           if (!loggedIn) return <Login setPage={setPage} />
           if (role === "digital_marketing") return <DigitalMarketingRouter setPage={setPage} />
+          if (role === "vendor") return <VendorPanel setPage={setPage} />
           if (role === "seller" || role === "super_ds" || role === "user") return <SellerDashboard setPage={setPage} />
           if (role === "distributor") return <DistributorDashboard setPage={setPage} />
-          if (role === "admin") return <Admin setPage={setPage} />
+          if (role === "admin" || role === "semi_admin") return <Admin setPage={setPage} />
           return <Home setPage={setPage} />
 
         // ── ADMIN PAGES ──
         case "admin":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <Admin setPage={setPage} />
 
         case "admin-add-product":
@@ -327,17 +328,17 @@ function AppContent() {
 
         case "admin-network":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminNetworkView />
 
         case "admin-products":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminProductList setPage={setPage} />
 
         case "admin-users":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminUsers />
 
         case "admin-password-reset":
@@ -347,12 +348,12 @@ function AppContent() {
 
         case "admin-requests":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminRequests />
 
         case "admin-requests-history":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminRequestsHistory />
 
         case "email-settings":
@@ -362,7 +363,7 @@ function AppContent() {
 
         case "admin-ppc-settings":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Unauth />
+          if (!["admin", "semi_admin"].includes(role)) return <Unauth />
           return <AdminPPCSettings />
 
         case "admin-reward-claims":
