@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from "react"
 import { getRoleLabel } from "../utils/roleLabels"
 import { useTheme } from "../context/ThemeContext"
+import { useAuth } from "../context/AuthContext"
 import EducaLogo from "../components/EducaLogo"
 import { CardSkeleton } from "../components/Skeleton"
 
@@ -31,6 +32,8 @@ function CopyBtn({ text, label = "" }) {
 
 export default function AdminUsers() {
   const { isDark } = useTheme()
+  const { user: authUser } = useAuth() || {}
+  const isSemiAdmin = authUser?.role === "semi_admin"
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(false)
   const [actionLoading, setActionLoading] = useState(null)
@@ -684,13 +687,15 @@ export default function AdminUsers() {
                       Restore User
                     </button>
 
-                    <button
-                      disabled={isBusy}
-                      onClick={() => permanentDeleteUser(user._id)}
-                      className="py-1.5 px-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
-                    >
-                      Permanent Delete
-                    </button>
+                    {!isSemiAdmin && (
+                      <button
+                        disabled={isBusy}
+                        onClick={() => permanentDeleteUser(user._id)}
+                        className="py-1.5 px-2.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[11px] font-bold transition-all cursor-pointer disabled:opacity-50"
+                      >
+                        Permanent Delete
+                      </button>
+                    )}
                   </>
                 )}
               </div>

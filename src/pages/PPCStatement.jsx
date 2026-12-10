@@ -130,7 +130,7 @@ export default function PPCStatement({ setPage }) {
   const [search, setSearch] = useState("")
 
   const token = localStorage.getItem("token")
-  const isAdmin = authUser?.role === "admin"
+  const isAdmin = ["admin", "semi_admin"].includes(authUser?.role)
 
   // Fetch admin user list if admin
   useEffect(() => {

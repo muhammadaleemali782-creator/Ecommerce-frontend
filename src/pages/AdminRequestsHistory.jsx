@@ -6,14 +6,18 @@ const CATEGORY_TABS = [
   { id: "rank_account", label: "Rank & Requests", key: "rankEvents" },
   { id: "money", label: "Money & Wallets", key: "moneyEvents" },
   { id: "order", label: "Orders", key: "orderEvents" },
+  { id: "system", label: "Settings & Vendor", key: "systemEvents" },
+  { id: "semi_admin_only", label: "Semi-Admin Actions", key: "semiAdminEvents" },
   { id: "db_change", label: "AI / DB & Alerts", key: "dbEvents" },
 ]
 
 const actorBadgeMeta = (actorType, isSuspicious) => {
   if (isSuspicious) return { label: "UNVERIFIED / ANOMALY", cls: "bg-red-500/20 text-red-400 border-red-500/40" }
   if (actorType === "ai_or_db_script") return { label: "AI / DB Script", cls: "bg-amber-500/20 text-amber-400 border-amber-500/40" }
+  if (actorType === "semi_admin") return { label: "Semi-Admin", cls: "bg-indigo-500/15 text-indigo-400 border-indigo-500/30" }
   if (actorType === "admin") return { label: "Admin", cls: "bg-sky-500/15 text-sky-400 border-sky-500/30" }
   if (actorType === "distributor") return { label: "Distributor", cls: "bg-purple-500/15 text-purple-400 border-purple-500/30" }
+  if (actorType === "vendor") return { label: "Vendor", cls: "bg-teal-500/15 text-teal-400 border-teal-500/30" }
   if (actorType === "system") return { label: "System Engine", cls: "bg-teal-500/15 text-teal-400 border-teal-500/30" }
   return { label: "User / Member", cls: "bg-stone-500/15 text-stone-400 border-stone-500/30" }
 }
@@ -30,11 +34,12 @@ export default function AdminRequestHistory() {
   const { isDark } = useTheme()
   const [events, setEvents] = useState([])
   const [alerts, setAlerts] = useState([])
-  const [summary, setSummary] = useState({ totalEvents: 0, alertCount: 0, rankEvents: 0, moneyEvents: 0, orderEvents: 0, dbEvents: 0 })
+  const [summary, setSummary] = useState({ totalEvents: 0, alertCount: 0, rankEvents: 0, moneyEvents: 0, orderEvents: 0, systemEvents: 0, semiAdminEvents: 0, dbEvents: 0 })
   const [loading, setLoading] = useState(true)
 
   const [catFilter, setCatFilter] = useState("")
   const [statusFilter, setStatusFilter] = useState("")
+  const [actorFilter, setActorFilter] = useState("")
   const [dateFilter, setDateFilter] = useState("")
   const [search, setSearch] = useState("")
 
@@ -69,9 +74,15 @@ export default function AdminRequestHistory() {
     return events.filter((ev) => {
       if (catFilter === "rank_account") {
         if (!["rank", "account"].includes(ev.category)) return false
+      } else if (catFilter === "semi_admin_only") {
+        if (ev.actorType !== "semi_admin") return false
       } else if (catFilter === "db_change") {
         if (ev.category !== "db_change" && ev.actorType !== "ai_or_db_script" && !ev.isSuspicious) return false
       } else if (catFilter && ev.category !== catFilter) {
+        return false
+      }
+
+      if (actorFilter && ev.actorType !== actorFilter) {
         return false
       }
 
@@ -110,10 +121,11 @@ export default function AdminRequestHistory() {
 
       return true
     })
-  }, [events, catFilter, statusFilter, dateFilter, search])
+  }, [events, catFilter, actorFilter, statusFilter, dateFilter, search])
 
   const resetFilters = () => {
     setCatFilter("")
+    setActorFilter("")
     setStatusFilter("")
     setDateFilter("")
     setSearch("")
@@ -214,7 +226,7 @@ export default function AdminRequestHistory() {
       </div>
 
       {/* Filters */}
-      <div className={`p-4 rounded-3xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 ${
+      <div className={`p-4 rounded-3xl border grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 ${
         isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200 shadow-sm"
       }`}>
         <input
@@ -226,6 +238,21 @@ export default function AdminRequestHistory() {
             isDark ? "bg-black/40 border-white/10 text-white placeholder:text-stone-500" : "bg-stone-50 border-stone-300 text-stone-900"
           }`}
         />
+
+        <select
+          value={actorFilter}
+          onChange={(e) => setActorFilter(e.target.value)}
+          className={`px-3 py-2.5 rounded-xl text-xs font-bold border cursor-pointer focus:outline-none ${
+            isDark ? "bg-black/40 border-white/10 text-white" : "bg-stone-50 border-stone-300 text-stone-900"
+          }`}
+        >
+          <option value="">All Actors</option>
+          <option value="semi_admin">Semi-Admin Only</option>
+          <option value="admin">Admin Only</option>
+          <option value="distributor">Distributor</option>
+          <option value="system">System Engine</option>
+          <option value="ai_or_db_script">AI / DB Script</option>
+        </select>
 
         <select
           value={statusFilter}

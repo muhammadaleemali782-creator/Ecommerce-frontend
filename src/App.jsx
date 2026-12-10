@@ -259,7 +259,7 @@ function AppContent() {
 
         case "ppc-statement":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (!["distributor","super_ds","seller","admin"].includes(role)) return <Home setPage={setPage} />
+          if (!["distributor","super_ds","seller","admin","semi_admin"].includes(role)) return <Home setPage={setPage} />
           return <PPCStatement setPage={setPage} />
 
         case "team-activity":

@@ -309,7 +309,7 @@ export default function AdminProductList({ setPage }) {
   }
 
   useEffect(() => {
-    if (!isSemiAdmin) loadProducts()
+    loadProducts()
     loadUsers()
     loadVendorProducts()
   }, [isSemiAdmin])
@@ -405,15 +405,19 @@ export default function AdminProductList({ setPage }) {
     }
   }
 
-  // Filter products based on search
+  // Filter products based on role scope (Semi-Admin sees ONLY Vendor products) and search
+  const visibleProducts = useMemo(() => {
+    return isSemiAdmin ? products.filter(p => Boolean(p.vendorId)) : products
+  }, [products, isSemiAdmin])
+
   const filteredProducts = useMemo(() => {
-    if (!search.trim()) return products
+    if (!search.trim()) return visibleProducts
     const q = search.toLowerCase()
-    return products.filter(p => 
+    return visibleProducts.filter(p => 
       (p.title || p.name || "").toLowerCase().includes(q) ||
       (p.category || "").toLowerCase().includes(q)
     )
-  }, [products, search])
+  }, [visibleProducts, search])
 
   // Filter users inside checkboxes
   const filteredUsers = useMemo(() => {
@@ -456,7 +460,7 @@ export default function AdminProductList({ setPage }) {
               isDark ? "text-stone-400" : "text-stone-600"
             }`}>
               {isSemiAdmin
-                ? `Vendor Requested Products: ${vendorProducts.length} (${vendorProducts.filter(v => v.vendorStatus === "pending_review").length} Pending Verification)`
+                ? `Vendor Requested Products: ${vendorProducts.length} (${vendorProducts.filter(v => v.vendorStatus === "pending_review").length} Pending Review) | Vendor Catalog: ${visibleProducts.length}`
                 : <>Total Available Products: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{products.length}</span> · Total Registered Users: <span className={`font-bold ${isDark ? "text-white" : "text-stone-900"}`}>{users.length}</span></>}
             </p>
           </div>
@@ -650,9 +654,11 @@ export default function AdminProductList({ setPage }) {
             No Products Found
           </h3>
           <p className={`text-xs mt-1 ${isDark ? "text-stone-400" : "text-stone-500"}`}>
-            Try another search keyword or add new products to the catalog.
+            {isSemiAdmin
+              ? "No vendor-submitted products match current filters."
+              : "Try another search keyword or add new products to the catalog."}
           </p>
-          {setPage && (
+          {!isSemiAdmin && setPage && (
             <div className="mt-4">
               <button
                 onClick={() => setPage("admin-add-product")}

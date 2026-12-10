@@ -307,6 +307,14 @@ export default function Admin({ setPage }) {
           tag: "CLOSING",
           accent: isDark ? "from-indigo-500/20 to-transparent text-indigo-300 border-indigo-500/30" : "from-indigo-500/10 to-indigo-500/5 text-indigo-800 border-indigo-300",
         },
+        {
+          id: "ppc-statement",
+          title: "Profit & Ledger Statement",
+          desc: "Inspect Direct Retail, Direct Selling, Direct Team & Distributorship Profit payouts",
+          icon: "\u{1F4DC}",
+          tag: "STATEMENT",
+          accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
+        },
       ]
     },
   ]
@@ -352,12 +360,12 @@ export default function Admin({ setPage }) {
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 text-[9px] sm:text-[10px] font-black uppercase tracking-widest flex items-center gap-1.5 font-mono">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    SUPER ADMIN
+                    {isSemiAdmin ? "SEMI-ADMIN" : "SUPER ADMIN"}
                   </span>
                   <span className={`text-[10px] font-mono uppercase hidden sm:inline ${
                     isDark ? "text-white/40" : "text-stone-500"
                   }`}>
-                    EDUCA VEDA COMMAND CENTER
+                    {isSemiAdmin ? "SEMI-ADMIN OPERATIONS PANEL" : "EDUCA VEDA COMMAND CENTER"}
                   </span>
                 </div>
 
@@ -378,7 +386,7 @@ export default function Admin({ setPage }) {
             <div className="flex items-center gap-2 self-stretch sm:self-auto shrink-0 flex-wrap">
               <button
                 onClick={() => setPage?.("admin-add-product")}
-                className={`flex-1 sm:flex-initial px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95 shadow-sm ${
+                className={`${isSemiAdmin ? "hidden" : "flex-1 sm:flex-initial flex"} px-4 py-2.5 rounded-xl border text-xs font-black uppercase tracking-wider transition-all items-center justify-center gap-2 cursor-pointer active:scale-95 shadow-sm ${
                   isDark
                     ? "bg-amber-400 hover:bg-amber-300 text-stone-950 border-amber-400"
                     : "bg-amber-500 hover:bg-amber-600 text-white border-amber-500 shadow-md"
@@ -455,7 +463,7 @@ export default function Admin({ setPage }) {
               { key: "overview", label: "📊 Overview & Modules", icon: "✦" },
               { key: "analytics", label: "📈 Deep Analytics", icon: "📊" },
               { key: "create", label: "➕ Create User Form", icon: "👤" },
-            ].map(t => (
+            ].filter(t => !isSemiAdmin || t.key !== "analytics").map(t => (
               <button
                 key={t.key}
                 onClick={() => setTab(t.key)}
