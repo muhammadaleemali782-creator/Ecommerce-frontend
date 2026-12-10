@@ -223,6 +223,9 @@ export default function AdminRequestHistory() {
               <option value="seller">🛒 Direct Seller</option>
               <option value="user">👤 Customer / User</option>
               <option value="password-reset">🔑 Password Reset</option>
+              <option value="super_ds">{"\u{1F31F}"} Super Direct Seller</option>
+              <option value="vendor_access">{"\u{1F6CD}\uFE0F"} Vendor Access</option>
+              <option value="rank_upgrade">{"\u{1F3C5}"} Rank Upgrade</option>
             </select>
           </div>
 
@@ -484,8 +487,12 @@ export default function AdminRequestHistory() {
                         <span className="text-red-600 dark:text-red-400 font-medium">⚠️ Reason: {r.rejectReason}</span>
                       ) : r.note ? (
                         <span className="font-medium text-stone-800 dark:text-stone-200">📝 {r.note}</span>
+                      ) : isApproved && r.adminNote ? (
+                        <span className="font-medium text-stone-800 dark:text-stone-200">{"\u{1F4DD}"} {r.adminNote}</span>
                       ) : isApproved ? (
                         <span className="text-emerald-700 dark:text-emerald-400 font-medium">✅ Verified and onboarded by Admin</span>
+                      ) : r.adminNote ? (
+                        <span className="text-red-600 dark:text-red-400 font-medium">{"\u26A0\uFE0F"} Reason: {r.adminNote}</span>
                       ) : (
                         <span className="text-stone-400 italic">No additional remarks</span>
                       )}

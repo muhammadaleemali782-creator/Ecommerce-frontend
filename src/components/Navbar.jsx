@@ -79,9 +79,10 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
 
   const roleNavItems = {
     digital_marketing: {
-      title: "DIGITAL MARKETING ROUTER",
+      label: "DIGITAL MARKETING",
+      color: isDark ? "text-amber-400" : "text-amber-700",
       links: [
-        { label: "🚀 Route New Signups", page: "dm-router" },
+        { label: "🚀 ROUTE NEW SIGNUPS", pg: "dm-router" },
       ]
     },
     admin: {
@@ -172,7 +173,14 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
     }
   }
 
-  const currentRoleData = loggedIn ? (roleNavItems[role] || roleNavItems.user) : null
+  const baseRoleData = loggedIn ? (roleNavItems[role] || roleNavItems.user) : null
+  const canRequestVendor = loggedIn && role !== "admin" && role !== "digital_marketing"
+  const currentRoleData = baseRoleData ? {
+    ...baseRoleData,
+    links: canRequestVendor && !safeUser?.isVendor
+      ? [...baseRoleData.links, { label: "\u{1F6CD}\uFE0F BECOME VENDOR", pg: "vendor-panel" }]
+      : baseRoleData.links
+  } : null
 
   // ── Lucide Icon mapper for navigation items ──
   const getNavIcon = (link) => {

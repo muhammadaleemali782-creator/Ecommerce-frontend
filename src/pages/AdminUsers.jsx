@@ -342,8 +342,10 @@ export default function AdminUsers() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || "Rank change failed")
       alert("✅ " + (data.message || "Rank updated!"))
-      setUsers(prev => prev.map(u => u._id === uid ? { ...u, role: targetRole } : u))
-      setSelectedUser(prev => (prev && prev._id === uid ? { ...prev, role: targetRole } : prev))
+      const nextRole = data.user?.role || targetRole
+      const nextName = data.user?.name
+      setUsers(prev => prev.map(u => u._id === uid ? { ...u, role: nextRole, ...(nextName ? { name: nextName } : {}) } : u))
+      setSelectedUser(prev => (prev && prev._id === uid ? { ...prev, role: nextRole, ...(nextName ? { name: nextName } : {}) } : prev))
     } catch (err) {
       alert("❌ " + err.message)
     }
@@ -695,8 +697,10 @@ export default function AdminUsers() {
 
       {/* ── USER DETAIL MODAL ── */}
       {selectedUser && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className={`border rounded-3xl shadow-2xl w-full max-w-md p-6 relative select-none ${
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className={`border rounded-3xl shadow-2xl w-full max-w-lg ${
+            selectedUser.role !== "admin" && !selectedUser.isDeleted ? "md:max-w-2xl" : ""
+          } max-h-[90vh] overflow-y-auto my-auto p-4 sm:p-6 relative select-none ${
             isDark ? "bg-[#121814] border-white/[0.12] text-white" : "bg-white border-stone-200 text-stone-900"
           }`}>
             
@@ -711,19 +715,19 @@ export default function AdminUsers() {
             </button>
 
             {/* Avatar Header */}
-            <div className="flex items-center gap-4 mb-6">
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-black shrink-0 shadow-lg">
+            <div className="flex items-center gap-3.5 mb-4 pr-8">
+              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white text-xl sm:text-2xl font-black shrink-0 shadow-lg">
                 {(selectedUser.fullName || selectedUser.name || "?")[0].toUpperCase()}
               </div>
-              <div>
-                <div className="flex items-center gap-1">
-                  <h2 className={`text-lg font-black leading-tight ${isDark ? "text-white" : "text-stone-900"}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1 min-w-0">
+                  <h2 className={`text-base sm:text-lg font-black leading-tight truncate ${isDark ? "text-white" : "text-stone-900"}`}>
                     {selectedUser.fullName || selectedUser.name}
                   </h2>
                   <CopyBtn text={selectedUser.fullName || selectedUser.name} label="Name" />
                 </div>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <p className={`text-xs font-mono ${isDark ? "text-stone-400" : "text-stone-500"}`}>{selectedUser.email}</p>
+                <div className="flex items-center gap-1 mt-0.5 min-w-0">
+                  <p className={`text-xs font-mono truncate ${isDark ? "text-stone-400" : "text-stone-500"}`}>{selectedUser.email}</p>
                   <CopyBtn text={selectedUser.email} label="Email" />
                 </div>
                 <span className="mt-1 inline-block text-[9.5px] font-mono px-2 py-0.5 rounded bg-sky-500/20 text-sky-600 dark:text-sky-300 border border-sky-500/30 uppercase font-bold">
@@ -732,8 +736,9 @@ export default function AdminUsers() {
               </div>
             </div>
 
+            <div className={selectedUser.role !== "admin" && !selectedUser.isDeleted ? "grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start" : ""}>
             {/* Details */}
-            <div className={`space-y-2.5 text-xs p-4 rounded-2xl border ${
+            <div className={`space-y-2 text-xs p-3.5 rounded-2xl border ${
               isDark ? "bg-black/40 border-white/[0.06]" : "bg-stone-50 border-stone-200"
             }`}>
               <div className={`flex justify-between py-1 border-b ${isDark ? "border-white/[0.04]" : "border-stone-200/60"}`}>
@@ -763,7 +768,7 @@ export default function AdminUsers() {
                     <select
                       defaultValue={selectedUser.parentId || ""}
                       id={`reassign-parent-${selectedUser._id}`}
-                      className={`flex-1 px-2 py-1 rounded-lg text-[11px] border outline-none ${
+                      className={`flex-1 min-w-0 px-2 py-1 rounded-lg text-[11px] border outline-none ${
                         isDark ? "bg-[#0d120f] border-white/15 text-white" : "bg-white border-stone-300 text-stone-800"
                       }`}
                     >
@@ -840,6 +845,7 @@ export default function AdminUsers() {
               </div>
             </div>
 
+            <div className="space-y-3 mt-3 md:mt-0">
             {/* Unlock Security Button if locked */}
             {((selectedUser.lockUntil && new Date(selectedUser.lockUntil) > new Date()) || selectedUser.isDormantLocked) && (
               <button
@@ -852,7 +858,7 @@ export default function AdminUsers() {
 
             {/* Admin Controls: Vendor Access, Creation Blocks, Single-ID Rank */}
             {selectedUser.role !== "admin" && !selectedUser.isDeleted && (
-              <div className={`mt-3 p-3.5 rounded-2xl border space-y-2.5 text-xs ${
+              <div className={`p-3.5 rounded-2xl border space-y-2.5 text-xs ${
                 isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
               }`}>
                 <div className={`text-[10px] font-mono font-black uppercase ${isDark ? "text-amber-400" : "text-amber-700"}`}>
@@ -895,23 +901,51 @@ export default function AdminUsers() {
                 <p className={`text-[10px] leading-snug ${isDark ? "text-stone-400" : "text-stone-600"}`}>
                   Admin kisi bhi role (User, DS, Super DS, Distributor) ko direct upgrade/lock kar sakta hai aur Vendor Panel access de sakta hai (Lock ON karne par auto-upgrade/downgrade band rahega).
                 </p>
-                <div className={`pt-2 border-t flex items-center justify-between gap-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
-                  <span className="font-bold text-[11px]">Rank (Same ID):</span>
-                  <select
-                    value={selectedUser.role}
-                    onChange={e => changeUserRank(selectedUser._id, e.target.value)}
-                    className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
-                      isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
-                    }`}
-                  >
-                    <option value="user">User (Customer)</option>
-                    <option value="seller">Direct Seller (DS)</option>
-                    <option value="super_ds">Super DS</option>
-                    <option value="distributor">Distributor</option>
-                  </select>
+                <div className={`pt-2 border-t space-y-2 ${isDark ? "border-white/[0.06]" : "border-stone-200"}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-[11px]">Rank &amp; System ID:</span>
+                    <select
+                      value={selectedUser.role}
+                      onChange={e => changeUserRank(selectedUser._id, e.target.value)}
+                      className={`px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+                        isDark ? "bg-[#121814] border-white/15 text-white" : "bg-white border-stone-300 text-stone-900"
+                      }`}
+                    >
+                      <option value="user">User (Customer)</option>
+                      <option value="seller">Direct Seller (DS)</option>
+                      <option value="super_ds">Super DS</option>
+                      <option value="distributor">Distributor</option>
+                    </select>
+                  </div>
+                  {(() => {
+                    const roleIdRules = {
+                      user: { re: /(?:^|\/)US\d+$/, prefix: "US" },
+                      seller: { re: /^(?:DB\d+\/)?DS\d+$/, prefix: "DS" },
+                      super_ds: { re: /^(?:DB\d+\/)?SDS\d+$/, prefix: "SDS" },
+                      distributor: { re: /^DB\d+$/, prefix: "DB" },
+                    }
+                    const rule = roleIdRules[selectedUser.role]
+                    if (!rule || rule.re.test(selectedUser.name || "")) return null
+                    return (
+                      <div className="flex items-center justify-between gap-2 p-2 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                        <span className="text-[10.5px] font-bold text-amber-500 dark:text-amber-300">
+                          ID mismatch ({selectedUser.name} {"\u2192"} {rule.prefix}xxx)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => changeUserRank(selectedUser._id, selectedUser.role)}
+                          className="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-black text-[10px] font-black cursor-pointer shrink-0"
+                        >
+                          {"\u{1F504}"} Transform ID
+                        </button>
+                      </div>
+                    )
+                  })()}
                 </div>
               </div>
             )}
+            </div>
+            </div>
 
             <div className="flex gap-2 mt-4">
               <button
@@ -939,8 +973,8 @@ export default function AdminUsers() {
 
       {/* ── EDIT USER MODAL ── */}
       {editModal && (
-        <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center z-50 p-4">
-          <div className={`border rounded-3xl shadow-2xl w-full max-w-md p-6 relative select-none space-y-4 ${
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-md flex items-center justify-center z-50 p-3 sm:p-4 overflow-y-auto">
+          <div className={`border rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto my-auto p-4 sm:p-6 relative select-none space-y-4 ${
             isDark ? "bg-[#121814] border-white/[0.12] text-white" : "bg-white border-stone-200 text-stone-900"
           }`}>
             <div className="flex items-center justify-between">

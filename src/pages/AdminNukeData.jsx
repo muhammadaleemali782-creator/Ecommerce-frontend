@@ -24,6 +24,7 @@ const TARGETS = [
   { id: "commissions", label: "💰 Commissions & Wallets", color: "text-cyan-600 dark:text-cyan-400", bg: "bg-cyan-500/10 border-cyan-500/30" },
   { id: "withdrawals", label: "💸 Withdrawal Requests",  color: "text-pink-600 dark:text-pink-400", bg: "bg-pink-500/10 border-pink-500/30" },
   { id: "requests",    label: "📋 Join Request Queue",   color: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/30" },
+  { id: "royalty",     label: "\u{1F451} Royalty Pool & History", color: "text-amber-600 dark:text-amber-400", bg: "bg-amber-500/10 border-amber-500/30" },
 ]
 
 export default function AdminNukeData() {

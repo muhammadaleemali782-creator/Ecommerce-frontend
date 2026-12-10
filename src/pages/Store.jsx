@@ -789,7 +789,7 @@ export default function Store({ setPage }) {
                     
                     {/* ════════ FRONT SIDE OF CARD ════════ */}
                     <div
-                      className={`backface-hidden absolute inset-0 w-full h-full rounded-2xl border transition-colors flex flex-col justify-between ${
+                      className={`backface-hidden relative w-full min-h-[310px] sm:min-h-[360px] h-full rounded-2xl border transition-colors flex flex-col justify-between ${
                         isDark
                           ? "bg-[#111713] border-white/[0.08] hover:border-white/20 shadow-md"
                           : "bg-white border-stone-200 hover:border-stone-300 shadow-sm"
@@ -868,8 +868,8 @@ export default function Store({ setPage }) {
                         <div className={`mt-2.5 pt-2 border-t ${
                           isDark ? "border-white/[0.06]" : "border-stone-100"
                         }`}>
-                          <div className="flex items-baseline justify-between gap-1.5 mb-2">
-                            <div className="flex items-baseline gap-1.5">
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 mb-2">
+                            <div className="flex items-baseline flex-wrap gap-x-1.5 gap-y-0.5 min-w-0">
                               <span className={`text-sm sm:text-base font-black ${
                                 isDark ? "text-white" : "text-stone-950"
                               }`}>
@@ -882,9 +882,9 @@ export default function Store({ setPage }) {
                               )}
                             </div>
                             {(canSeePPC || canSeeDRP) && (
-                              <div className="flex flex-wrap items-center gap-1 justify-end shrink-0">
+                              <div className="flex flex-wrap items-center gap-1 min-w-0 max-w-full">
                                 {canSeePPC && (
-                                  <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] sm:text-[11px] font-black tracking-wide flex items-center gap-1">
+                                  <span className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[9.5px] sm:text-[10.5px] font-black tracking-wide inline-flex items-center gap-1 whitespace-nowrap">
                                     <span>💎</span>
                                     <span>{product.ppcReward !== undefined ? product.ppcReward : 1} PPC</span>
                                   </span>
@@ -899,7 +899,7 @@ export default function Store({ setPage }) {
                                         : dRupees != null ? `₹${dRupees} (${dVal}%)` : `${dVal}%`)
                                     : "Auto"
                                   return (
-                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[10px] font-black">
+                                    <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-[9.5px] sm:text-[10.5px] font-black leading-tight max-w-full">
                                       💵 DRP {drpLabel}
                                     </span>
                                   )
@@ -929,7 +929,7 @@ export default function Store({ setPage }) {
                     {/* ════════ BACK SIDE OF CARD (FAST ULTRA-SMOOTH FLIP DETAILS) ════════ */}
                     <div
                       onClick={(e) => toggleFlip(productId, e)}
-                      className={`backface-hidden rotate-y-180 absolute inset-0 w-full h-full rounded-2xl p-3 sm:p-4 border shadow-xl flex flex-col justify-between cursor-pointer ${
+                      className={`backface-hidden rotate-y-180 absolute inset-0 w-full h-full rounded-2xl p-3 sm:p-4 border shadow-xl flex flex-col justify-between overflow-y-auto cursor-pointer ${
                         isDark ? "bg-[#141b16] border-blue-500/30 text-white" : "bg-stone-900 border-stone-800 text-white"
                       }`}
                     >
@@ -962,7 +962,7 @@ export default function Store({ setPage }) {
                         )}
 
                         {canSeePPC && (
-                          <div className="mt-1.5 text-[10px] sm:text-[11px] text-amber-400 font-bold flex items-center gap-1.5">
+                          <div className="mt-1.5 text-[10px] sm:text-[11px] text-amber-400 font-bold flex flex-wrap items-center gap-1.5">
                             <span className="font-mono">💎 PPC Reward:</span>
                             <span className="font-black font-mono text-white bg-amber-500/20 border border-amber-500/30 px-1.5 py-0.5 rounded text-[10px]">
                               {product.ppcReward !== undefined ? product.ppcReward : 1} PPC
@@ -980,7 +980,7 @@ export default function Store({ setPage }) {
                                 : dRupees != null ? `₹${dRupees} (${dVal}%)` : `${dVal}%`)
                             : "Auto"
                           return (
-                            <div className="mt-1.5 text-[10px] sm:text-[11px] text-emerald-400 font-bold flex items-center gap-1.5">
+                            <div className="mt-1.5 text-[10px] sm:text-[11px] text-emerald-400 font-bold flex flex-wrap items-center gap-1.5">
                               <span className="font-mono">💵 DS DRP:</span>
                               <span className="font-black font-mono text-white bg-emerald-500/20 border border-emerald-500/30 px-1.5 py-0.5 rounded text-[10px]">
                                 {drpLabel}

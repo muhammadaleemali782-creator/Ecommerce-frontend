@@ -17,9 +17,12 @@ export default function AdminRoyaltyManagement({ setPage }) {
   const [cyclePeriod, setCyclePeriod] = useState("monthly")
   const [savingSettings, setSavingSettings] = useState(false)
 
-  // Disburse modal
+  // Disburse & Reset modals
   const [showDisburseModal, setShowDisburseModal] = useState(false)
   const [disbursing, setDisbursing] = useState(false)
+  const [showResetModal, setShowResetModal] = useState(false)
+  const [resetWallets, setResetWallets] = useState(false)
+  const [resetting, setResetting] = useState(false)
   const [actionMsg, setActionMsg] = useState({ type: "", text: "" })
 
   const token = localStorage.getItem("token")
@@ -104,6 +107,28 @@ export default function AdminRoyaltyManagement({ setPage }) {
     }
   }
 
+  const handleResetRoyalty = async () => {
+    try {
+      setResetting(true)
+      setActionMsg({ type: "", text: "" })
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/royalty/reset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ clearHistory: true, resetWallets })
+      })
+      const resJson = await res.json()
+      if (!res.ok) throw new Error(resJson.message || "Reset failed")
+      setActionMsg({ type: "success", text: resJson.message })
+      setShowResetModal(false)
+      setResetWallets(false)
+      loadStatus()
+    } catch (e) {
+      setActionMsg({ type: "error", text: e.message })
+    } finally {
+      setResetting(false)
+    }
+  }
+
   if (loading) {
     return <InlineLoader label="Loading Company Royalty Pool Manager..." minHeight={300} />
   }
@@ -130,7 +155,13 @@ export default function AdminRoyaltyManagement({ setPage }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button
+            onClick={() => setShowResetModal(true)}
+            className="px-4 py-2 rounded-xl text-xs font-bold border border-red-500/30 bg-red-500/10 text-red-500 hover:bg-red-500/20 transition-all cursor-pointer"
+          >
+            {"\u{1F504}"} Reset Royalty
+          </button>
           <button
             onClick={() => setEditing(!editing)}
             className={`px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
@@ -345,6 +376,52 @@ export default function AdminRoyaltyManagement({ setPage }) {
                 className="px-5 py-2 rounded-xl text-xs font-black bg-gradient-to-r from-indigo-600 to-blue-500 text-black shadow"
               >
                 {disbursing ? "Processing Payout..." : "Confirm & Disburse"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── RESET ROYALTY CONFIRMATION MODAL ── */}
+      {showResetModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className={`w-full max-w-md max-h-[90vh] overflow-y-auto my-auto p-5 sm:p-6 rounded-3xl border shadow-2xl space-y-4 ${
+            isDark ? "bg-stone-900 border-red-500/40 text-white" : "bg-white border-stone-300 text-stone-900"
+          }`}>
+            <div className="text-center space-y-1.5">
+              <span className="text-3xl">{"\u{1F504}"}</span>
+              <h3 className="text-base font-black">Reset Royalty Pool &amp; History</h3>
+              <p className="text-xs text-stone-400">
+                Current monthly pool (<strong>{current.totalCompanyPPC || 0} PPC / {"\u20B9"}{(current.accumulatedPoolRupees || 0).toLocaleString("en-IN")}</strong>) aur sabhi <strong>{history.length} historical disbursement logs</strong> zero/clear ho jayenge.
+              </p>
+            </div>
+
+            <label className={`flex items-center gap-2.5 p-3 rounded-2xl border text-xs font-bold cursor-pointer ${
+              isDark ? "bg-black/40 border-white/10" : "bg-stone-50 border-stone-200"
+            }`}>
+              <input
+                type="checkbox"
+                checked={resetWallets}
+                onChange={(e) => setResetWallets(e.target.checked)}
+              />
+              <span>Distributors ke Royalty Cash Wallet balances bhi {"\u20B9"}0 par reset karein</span>
+            </label>
+
+            <div className="flex items-center justify-end gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => { setShowResetModal(false); setResetWallets(false) }}
+                className="px-4 py-2 rounded-xl text-xs font-bold bg-stone-700 text-stone-200 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleResetRoyalty}
+                disabled={resetting}
+                className="px-5 py-2 rounded-xl text-xs font-black bg-red-600 hover:bg-red-500 text-white shadow cursor-pointer disabled:opacity-50"
+              >
+                {resetting ? "Resetting..." : "Confirm Reset"}
               </button>
             </div>
           </div>

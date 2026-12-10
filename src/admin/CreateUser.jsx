@@ -115,7 +115,7 @@ export default function CreateUser() {
         phone: "",
         address: "",
         password: "",
-        role: "seller"
+        role: user?.role === "admin" ? "seller" : "user"
       })
 
     } catch (err) {

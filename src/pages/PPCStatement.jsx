@@ -32,12 +32,13 @@ export default function PPCStatement({ setPage }) {
       const loadUsers = async () => {
         try {
           setUsersLoading(true)
-          const res = await fetch(`${import.meta.env.VITE_API_URL}/users`, {
+          const res = await fetch(`${import.meta.env.VITE_API_URL}/users/all-for-product`, {
             headers: { Authorization: `Bearer ${token}` }
           })
+          if (!res.ok) return
           const data = await res.json()
           const list = Array.isArray(data) ? data : data.users || []
-          const eligible = list.filter(u => ["distributor", "seller"].includes(u.role))
+          const eligible = list.filter(u => ["distributor", "super_ds", "seller", "user"].includes(u.role))
           setAllUsers(eligible)
         } catch (e) {
           console.error(e)

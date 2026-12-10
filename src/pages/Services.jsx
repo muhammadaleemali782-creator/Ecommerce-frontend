@@ -311,9 +311,9 @@ export default function Services({ setPage }) {
           INSTANT BOOKING MODAL
       ═══════════════════════════════════════════ */}
       {bookingModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setBookingModal(null)} />
-          <div className="relative bg-[#031a12] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl border border-emerald-500/40 animate-fade">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setBookingModal(null)} />
+          <div className="relative bg-[#031a12] rounded-3xl p-5 sm:p-8 max-w-lg w-full max-h-[90vh] overflow-y-auto my-auto shadow-2xl border border-emerald-500/40 animate-fade">
             {bookingSuccess ? (
               <div className="text-center py-8 space-y-3">
                 <span className="w-16 h-16 rounded-full bg-emerald-950 border border-emerald-400 text-emerald-400 flex items-center justify-center text-3xl mx-auto">
