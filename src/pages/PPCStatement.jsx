@@ -1,7 +1,112 @@
-import { useState, useEffect, useCallback } from "react"
+import { Fragment, useState, useEffect, useCallback } from "react"
 import { useAuth } from "../context/AuthContext"
 import { useTheme } from "../context/ThemeContext"
 import InlineLoader from "../components/InlineLoader"
+
+const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
+
+function OrderBreakdownDrawer({ row, isDark }) {
+  const splits = Array.isArray(row.orderSplits) && row.orderSplits.length > 0 ? row.orderSplits : [row]
+  const orderTotal = Number(row.order?.total || 0)
+  const subtotal = Number(row.order?.subtotal || orderTotal)
+  const discount = Number(row.order?.discountTotal || 0)
+
+  const companySlices = splits.filter(s => s.commissionType === "company_ppc")
+  const memberSlices = splits.filter(s => s.commissionType !== "company_ppc")
+  const companyRs = round2(companySlices.reduce((sum, s) => sum + Number(s.rupeeValue || 0), 0))
+  const companyPPC = round2(companySlices.reduce((sum, s) => sum + Number(s.ppcCount || 0), 0))
+  const memberRs = round2(memberSlices.reduce((sum, s) => sum + Number(s.rupeeValue || 0), 0))
+  const netBalance = orderTotal > 0 ? Math.max(0, round2(orderTotal - companyRs - memberRs)) : 0
+
+  return (
+    <div className={`p-3.5 sm:p-4 rounded-2xl border space-y-3 ${
+      isDark ? "bg-black/40 border-white/[0.08]" : "bg-stone-50 border-stone-200"
+    }`}>
+      {/* Top Order & Share Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-white/[0.08]">
+        <div className="text-xs font-bold">
+          Order Breakdown {row.order?._id ? `#${row.order._id.slice(-6)}` : ""}
+          {orderTotal > 0 && (
+            <span className={`ml-2 font-mono ${isDark ? "text-stone-300" : "text-stone-700"}`}>
+              (Total: {"\u20B9"}{orderTotal.toLocaleString("en-IN")}
+              {discount > 0 ? ` | MRP \u20B9${subtotal.toLocaleString("en-IN")} - Disc \u20B9${discount.toLocaleString("en-IN")}` : ""})
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5 text-[11px] font-mono font-bold">
+          <span className="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400">
+            Company Share: {"\u20B9"}{companyRs.toLocaleString("en-IN")} ({companyPPC} PPC)
+          </span>
+          <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400">
+            Member Share: {"\u20B9"}{memberRs.toLocaleString("en-IN")}
+          </span>
+          {orderTotal > 0 && (
+            <span className={`px-2 py-0.5 rounded-lg border ${
+              isDark ? "bg-white/[0.05] border-white/10 text-stone-300" : "bg-white border-stone-300 text-stone-700"
+            }`}>
+              Product / Net Balance: {"\u20B9"}{netBalance.toLocaleString("en-IN")}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Individual Money Flow Rows */}
+      <div className="space-y-2">
+        {splits.map((s, idx) => {
+          const isCompany = s.commissionType === "company_ppc"
+          const isCash = s.commissionType === "drp" || s.commissionType === "vendor"
+          const recipientName = isCompany
+            ? "Company Account (Admin)"
+            : `${s.toUser?.fullName || s.toUser?.name || "Member"}${s.toUser?.name ? ` (${s.toUser.name})` : ""}`
+          return (
+            <div
+              key={s._id || idx}
+              className={`p-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs ${
+                isCompany
+                  ? isDark ? "bg-purple-500/[0.06] border-purple-500/20" : "bg-purple-50/70 border-purple-200"
+                  : isDark ? "bg-emerald-500/[0.06] border-emerald-500/20" : "bg-emerald-50/70 border-emerald-200"
+              }`}
+            >
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                    isCompany ? "bg-purple-500/20 text-purple-300" : "bg-emerald-500/20 text-emerald-400"
+                  }`}>
+                    {s.slotLabel || s.positionType}
+                  </span>
+                  <span className="font-bold">{"\u2192"} {recipientName}</span>
+                  {s.walletType && (
+                    <span className={`text-[10px] font-mono ${isDark ? "text-stone-400" : "text-stone-500"}`}>
+                      [{s.walletType}]
+                    </span>
+                  )}
+                </div>
+                {s.reason && (
+                  <div className={`text-[11px] ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                    Kyu gaya: {s.reason}
+                  </div>
+                )}
+              </div>
+
+              <div className="text-left sm:text-right shrink-0 font-mono">
+                {isCash ? (
+                  <div className="font-black text-emerald-400">
+                    +{"\u20B9"}{Number(s.rupeeValue || 0).toLocaleString("en-IN")}
+                    <span className="ml-1.5 text-[10px] uppercase">({s.commissionType})</span>
+                  </div>
+                ) : (
+                  <div className="font-black text-blue-400">
+                    +{s.ppcCount} PPC ({s.percentageShare}%) = {"\u20B9"}{Number(s.rupeeValue || 0).toLocaleString("en-IN")}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 export default function PPCStatement({ setPage }) {
   const { user: authUser } = useAuth()
@@ -10,6 +115,7 @@ export default function PPCStatement({ setPage }) {
   const [loading, setLoading] = useState(true)
   const [statementData, setStatementData] = useState(null)
   const [error, setError] = useState("")
+  const [expandedId, setExpandedId] = useState(null)
 
   // Admin user selection
   const [allUsers, setAllUsers] = useState([])
@@ -333,8 +439,14 @@ export default function PPCStatement({ setPage }) {
                 </tr>
               </thead>
               <tbody className={`divide-y ${isDark ? "divide-white/[0.04]" : "divide-stone-100"}`}>
-                {filteredLedger.map((row) => (
-                  <tr key={row._id} className="hover:bg-blue-600/[0.02] transition-colors">
+                {filteredLedger.map((row) => {
+                  const isOpen = expandedId === row._id
+                  return (
+                  <Fragment key={row._id}>
+                  <tr
+                    onClick={() => setExpandedId(isOpen ? null : row._id)}
+                    className="hover:bg-blue-600/[0.05] transition-colors cursor-pointer"
+                  >
                     <td className="py-3 px-4 font-mono text-[11px] text-stone-400">
                       {new Date(row.date).toLocaleString("en-IN", {
                         day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
@@ -368,16 +480,23 @@ export default function PPCStatement({ setPage }) {
                       {row.order?._id ? `#${row.order._id.slice(-6)}` : "—"}
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-500">
-                      {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
-                      {row.positionType === "company_combined"
-                        ? ` (${row.slotCount} Unclaimed Slots)`
-                        : row.positionType === "company_direct"
-                          ? " (Direct SDS Slot)"
-                          : row.positionType === "company_parent"
-                            ? " (2nd SDS Slot)"
-                            : row.positionType === "company_distributor"
-                              ? " (Dist. Slot)"
-                              : ""}
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span>
+                          {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
+                          {row.positionType === "company_combined"
+                            ? ` (${row.slotCount} Unclaimed Slots)`
+                            : row.positionType === "company_direct"
+                              ? " (Direct SDS Slot)"
+                              : row.positionType === "company_parent"
+                                ? " (2nd SDS Slot)"
+                                : row.positionType === "company_distributor"
+                                  ? " (Dist. Slot)"
+                                  : ""}
+                        </span>
+                        <span className="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/25 text-[10px] font-bold">
+                          {isOpen ? "Hide \u25B2" : "Details \u25BC"}
+                        </span>
+                      </div>
                     </td>
                     <td className="py-3 px-4 font-black text-blue-400 text-sm">
                       {row.commissionType === "drp" ? (
@@ -397,15 +516,30 @@ export default function PPCStatement({ setPage }) {
                       )}
                     </td>
                   </tr>
-                ))}
+                  {isOpen && (
+                    <tr>
+                      <td colSpan={7} className="px-4 pb-4 pt-1">
+                        <OrderBreakdownDrawer row={row} isDark={isDark} />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
+                  )
+                })}
               </tbody>
             </table>
           </div>
 
           {/* Mobile Card View */}
           <div className="md:hidden divide-y divide-white/[0.06]">
-            {filteredLedger.map((row) => (
-              <div key={row._id} className="p-4 space-y-2">
+            {filteredLedger.map((row) => {
+              const isOpen = expandedId === row._id
+              return (
+              <div
+                key={row._id}
+                onClick={() => setExpandedId(isOpen ? null : row._id)}
+                className="p-4 space-y-2 cursor-pointer"
+              >
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="font-bold text-sm">
@@ -442,10 +576,17 @@ export default function PPCStatement({ setPage }) {
                           : row.positionType === "company_distributor"
                             ? "(Dist. Slot)"
                             : "Share"}
+                    {" "}{isOpen ? "\u25B2" : "\u25BC"}
                   </span>
                 </div>
+                {isOpen && (
+                  <div className="pt-2" onClick={(e) => e.stopPropagation()}>
+                    <OrderBreakdownDrawer row={row} isDark={isDark} />
+                  </div>
+                )}
               </div>
-            ))}
+              )
+            })}
           </div>
         </div>
       )}
