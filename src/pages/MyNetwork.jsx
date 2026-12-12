@@ -698,7 +698,7 @@ function getInitialCollapsed(roots) {
     if (!node) return
     const id = String(node.id || node._id || "")
     const kids = node.children || []
-    if (depth >= 1 && kids.length > 0) {
+    if (depth >= 1 && node.role !== "semi_admin" && kids.length > 0) {
       init[id] = true
     }
     kids.forEach(k => walk(k, depth + 1))
@@ -795,8 +795,8 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
     <div style={{display:"flex",flexDirection:"column",width:"100%",height:"100%"}}>
       {/* ✅ Zoom controls + Color picker toolbar */}
       {/* Zoom controls toolbar */}
-      <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 14px",background:isDark?"#0d1110":"var(--mn-tb-bg, #f8fafc)",borderBottom:isDark?"1px solid rgba(255,255,255,0.08)":"1px solid var(--mn-tb-border, #e2e8f0)",flexWrap:"wrap"}}>
-        <div style={{display:"flex",alignItems:"center",gap:4,paddingRight:10,borderRight:"1px solid #e2e8f0"}}>
+      <div style={{display:"flex",alignItems:"center",gap:8,padding:"8px 12px",background:isDark?"#0d1110":"var(--mn-tb-bg, #f8fafc)",borderBottom:isDark?"1px solid rgba(255,255,255,0.08)":"1px solid var(--mn-tb-border, #e2e8f0)",flexWrap:"wrap"}}>
+        <div style={{display:"flex",alignItems:"center",gap:4,flexWrap:"wrap",paddingRight:4}}>
           <button onClick={zoomOut} disabled={zoomMult<=ZOOM_MIN} title="Zoom Out"
             style={{width:26,height:26,borderRadius:7,border:isDark?"1px solid rgba(255,255,255,0.12)":"1px solid #e2e8f0",background:isDark?"#18201c":"#fff",cursor:zoomMult<=ZOOM_MIN?"not-allowed":"pointer",fontSize:15,fontWeight:700,color:isDark?"#f1f5f9":"#475569",display:"flex",alignItems:"center",justifyContent:"center",opacity:zoomMult<=ZOOM_MIN?0.4:1,flexShrink:0}}>−</button>
           <span style={{fontSize:11,fontWeight:700,color:"#475569",minWidth:42,textAlign:"center"}}>{Math.round(scale*100)}%</span>
