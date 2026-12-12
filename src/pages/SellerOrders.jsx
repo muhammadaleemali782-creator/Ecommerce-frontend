@@ -203,7 +203,7 @@ export default function SellerOrders() {
                       </span>
                     )}
                   </p>
-                  {["seller", "super_ds", "admin"].includes(user?.role) && (order.drpGrossTotal || 0) > 0 && (
+                  {["seller", "super_ds", "admin", "semi_admin"].includes(user?.role) && (order.drpGrossTotal || 0) > 0 && (
                     <div className="text-[11px] font-mono text-emerald-600 font-bold mt-0.5">
                       💵 DRP: ₹{fmt(order.drpNetTotal ?? Math.max(0, order.drpGrossTotal - (order.discountTotal || 0)))}
                       {(order.discountTotal || 0) > 0 ? ` (₹${fmt(order.drpGrossTotal)} − ₹${fmt(order.discountTotal)} disc)` : ""}

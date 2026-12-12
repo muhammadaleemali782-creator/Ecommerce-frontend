@@ -72,8 +72,8 @@ export default function Store({ setPage }) {
   const { isDark } = useTheme()
   const { products = [], productsLoading, addToCart, cart = [] } = useStore() || {}
   const { user, login, setAuthSession } = useAuth() || {}
-  const canSeePPC = ["super_ds", "distributor", "admin"].includes(user?.role)
-  const canSeeDRP = ["seller", "super_ds", "admin"].includes(user?.role)
+  const canSeePPC = ["super_ds", "distributor", "admin", "semi_admin"].includes(user?.role)
+  const canSeeDRP = ["seller", "super_ds", "admin", "semi_admin"].includes(user?.role)
 
   const [consultant, setConsultant] = useState(null)
   const [showAuthModal, setShowAuthModal] = useState(false)

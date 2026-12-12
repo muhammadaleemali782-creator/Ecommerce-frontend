@@ -108,7 +108,7 @@ export const StoreProvider = ({ children }) => {
       const storedUser = JSON.parse(localStorage.getItem("user"))
 
       if (!token || !storedUser) return
-      if (storedUser.role !== "admin") return
+      if (storedUser.role !== "admin" && storedUser.role !== "semi_admin") return
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/users/tree`, {
         headers: {

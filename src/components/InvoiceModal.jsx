@@ -44,7 +44,7 @@ function NormalInvoice({ order, settings, theme, invNo, meta, viewerRole }) {
   const subtotal      = Number(order.subtotal || rawItemSub)
   const discountTotal = Number(order.discountTotal ?? items.reduce((s,i)=>s+Number(i.sellerDiscount||0),0))
   const total         = order.total ?? Math.max(0, subtotal - discountTotal)
-  const showDRPBox    = ["seller", "super_ds", "admin"].includes(viewerRole) && ((order.drpGrossTotal || 0) > 0 || discountTotal > 0)
+  const showDRPBox    = ["seller", "super_ds", "admin", "semi_admin"].includes(viewerRole) && ((order.drpGrossTotal || 0) > 0 || discountTotal > 0)
   const netDRP        = Number(order.drpNetTotal ?? Math.max(0, (order.drpGrossTotal || 0) - discountTotal))
   const tc            = theme||null
   const headerBg = tc ? tc.gradient : (settings?.themeColor||"#1e293b")
@@ -456,7 +456,7 @@ function ThermalInvoice({ order, settings, invNo, meta, thermalWidth, viewerRole
   const subtotal=Number(order.subtotal || items.reduce((s,i)=>s+(i.price||0)*(i.qty||i.quantity||1),0))
   const discountTotal=Number(order.discountTotal ?? items.reduce((s,i)=>s+Number(i.sellerDiscount||0),0))
   const total=order.total ?? Math.max(0, subtotal - discountTotal)
-  const showDRPBox=["seller","super_ds","admin"].includes(viewerRole) && ((order.drpGrossTotal||0)>0 || discountTotal>0)
+  const showDRPBox=["seller","super_ds","admin","semi_admin"].includes(viewerRole) && ((order.drpGrossTotal||0)>0 || discountTotal>0)
   const netDRP=Number(order.drpNetTotal ?? Math.max(0,(order.drpGrossTotal||0)-discountTotal))
   const w=thermalWidth==="58"?200:280
   const showBehalf=settings?.showBehalfInfo!==false
