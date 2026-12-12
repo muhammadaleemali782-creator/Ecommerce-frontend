@@ -671,7 +671,7 @@ function FilterBar({ allNodes, hasOpsTrees = false, showVendorDm = false, onTogg
   )
 }
 
-const DT={nodeW:164,nodeH:96,gapX:36,gapY:70,lineClr:"#cbd5e1",lineW:2}
+const DT={nodeW:164,nodeH:104,gapX:36,gapY:70,lineClr:"#cbd5e1",lineW:2}
 function calcLayout(node,depth=0,pos={x:0},collapsed={}){
   const nodeId=String(node.id||node._id||"")
   const kids=collapsed[nodeId]?[]:sortKids(node.children||[])
@@ -939,13 +939,13 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
                   border:`2px solid ${highlightId===nodeId ? lineColor : c.border}`,
                   borderRadius:16,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
                   boxShadow: highlightId===nodeId ? `0 0 0 3px ${lineColor}40,0 4px 16px ${lineColor}30` : (isDark?"0 4px 20px rgba(0,0,0,0.4)":`0 4px 16px ${c.dot}20,0 1px 4px rgba(0,0,0,0.06)`),
-                  userSelect:"none",padding:"8px 8px",boxSizing:"border-box",gap:1,cursor:"pointer"}}>
-                <div style={{fontSize:19,lineHeight:1,filter:"drop-shadow(0 1px 2px rgba(0,0,0,0.12))"}}>{icon}</div>
-                <div style={{fontSize:12,fontWeight:800,color:isDark?"#ffffff":c.text,lineHeight:1.2,fontFamily:"monospace",letterSpacing:"0.04em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center",marginTop:1}}>{layout.node.name}</div>
+                  userSelect:"none",padding:"6px 8px",boxSizing:"border-box",gap:3,overflow:"hidden",cursor:"pointer"}}>
+                <div style={{fontSize:18,height:20,lineHeight:"20px",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,filter:"drop-shadow(0 1px 2px rgba(0,0,0,0.12))"}}>{icon}</div>
+                <div style={{fontSize:12,fontWeight:800,color:isDark?"#ffffff":c.text,lineHeight:"15px",fontFamily:"monospace",letterSpacing:"0.04em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",width:"100%",maxWidth:DT.nodeW-16,textAlign:"center",flexShrink:0}}>{layout.node.name}</div>
                 {layout.node.fullName && layout.node.fullName.trim() !== "" && layout.node.fullName.toLowerCase() !== layout.node.name.toLowerCase() && (
-                  <div style={{fontSize:10.5,fontWeight:600,color:isDark?"#94a3b8":"#475569",lineHeight:1.15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center"}}>{layout.node.fullName}</div>
+                  <div style={{fontSize:10.5,fontWeight:600,color:isDark?"#94a3b8":"#475569",lineHeight:"14px",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",width:"100%",maxWidth:DT.nodeW-16,textAlign:"center",flexShrink:0}}>{layout.node.fullName}</div>
                 )}
-                <div style={{fontSize:8.5,color:c.dot,fontWeight:700,background:isDark?`${c.dot}25`:`${c.dot}12`,borderRadius:99,padding:"1px 7px",marginTop:1,textTransform:"uppercase",letterSpacing:"0.03em",whiteSpace:"nowrap",maxWidth:DT.nodeW-12,overflow:"hidden",textOverflow:"ellipsis"}}>
+                <div style={{fontSize:8.5,color:c.dot,fontWeight:700,background:isDark?`${c.dot}25`:`${c.dot}12`,borderRadius:99,padding:"2px 8px",lineHeight:"12px",marginTop:1,textTransform:"uppercase",letterSpacing:"0.03em",whiteSpace:"nowrap",maxWidth:DT.nodeW-14,overflow:"hidden",textOverflow:"ellipsis",flexShrink:0}}>
                   {layout.node.role === "digital_marketing"
                     ? `DM | ${(layout.node.children || []).length === 0 ? "0 Khali" : `${(layout.node.children || []).length} Leads`}`
                     : c.label}
