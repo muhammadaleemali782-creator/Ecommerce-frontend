@@ -813,7 +813,11 @@ export default function AdminUsers() {
                     >
                       <option value="">Root / Admin</option>
                       {users
-                        .filter(u => String(u._id) !== String(selectedUser._id) && !u.isDeleted && !u.isBlocked && ["distributor", "super_ds", "seller", "user"].includes(u.role))
+                        .filter(u => {
+                          if (String(u._id) === String(selectedUser._id) || u.isDeleted || u.isBlocked) return false
+                          if (selectedUser.role === "semi_admin") return u.role === "semi_admin"
+                          return ["semi_admin", "distributor", "super_ds", "seller", "user"].includes(u.role)
+                        })
                         .map(u => (
                           <option key={u._id} value={u._id}>
                             [{u.role}] {u.fullName || u.name} ({u.name})

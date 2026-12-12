@@ -36,7 +36,7 @@ export default function CreateUser() {
       .then(r => (r.ok ? r.json() : []))
       .then(list => {
         if (Array.isArray(list)) {
-          setParents(list.filter(u => !u.isDeleted && ["distributor", "super_ds", "seller"].includes(u.role)))
+          setParents(list.filter(u => !u.isDeleted && ["semi_admin", "distributor", "super_ds", "seller"].includes(u.role)))
         }
       })
       .catch(() => {})
@@ -87,7 +87,7 @@ export default function CreateUser() {
     const allowedForActor = user?.role === "admin"
       ? ["semi_admin", "vendor", "distributor", "super_ds", "seller", "digital_marketing", "user"]
       : user?.role === "semi_admin"
-        ? ["vendor", "distributor", "super_ds", "seller", "user"]
+        ? ["semi_admin", "vendor", "distributor", "super_ds", "seller", "user"]
         : ["user"]
 
     if (!allowedForActor.includes(form.role)) {
@@ -102,8 +102,9 @@ export default function CreateUser() {
         throw new Error("Session expired. Please login again.")
       }
 
+      const canPickParent = ["semi_admin", "distributor", "super_ds", "seller", "user"].includes(form.role)
       const resolvedParentId = isPrivileged
-        ? (["user", "seller", "super_ds"].includes(form.role) && form.parentId ? form.parentId : null)
+        ? (canPickParent && form.parentId ? form.parentId : (user?.role === "semi_admin" ? user?.id : null))
         : user?.id
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/users/create`, {
@@ -298,6 +299,7 @@ export default function CreateUser() {
           )}
           {user?.role === "semi_admin" && (
             <>
+              <option value="semi_admin">Semi-Admin (Operations &amp; Wallet)</option>
               <option value="vendor">Vendor (Supplier Partner - VN001)</option>
               <option value="distributor">Distributor (DB001)</option>
               <option value="super_ds">Super DS (SDS001)</option>
@@ -311,12 +313,12 @@ export default function CreateUser() {
         </select>
       </div>
 
-      {isPrivileged && ["user", "seller", "super_ds"].includes(form.role) && parents.length > 0 && (
+      {isPrivileged && ["semi_admin", "distributor", "user", "seller", "super_ds"].includes(form.role) && (
         <div className="mb-4">
           <label className={`block text-[10.5px] font-mono font-bold uppercase tracking-wider mb-1 ${
             isDark ? "text-stone-300" : "text-stone-700"
           }`}>
-            Optional Upline / Distributor
+            {form.role === "semi_admin" ? "Optional Upline (Admin / Semi-Admin Only)" : "Optional Upline / Sponsor"}
           </label>
           <select
             name="parentId"
@@ -326,12 +328,16 @@ export default function CreateUser() {
               isDark ? "bg-black/40 text-white border-white/10 focus:border-[#fbbf24]" : "bg-stone-50 text-stone-900 border-stone-300 focus:border-blue-500 shadow-sm"
             }`}
           >
-            <option value="">Direct / Root (No Upline)</option>
-            {parents.map(p => (
-              <option key={p._id} value={p._id}>
-                [{p.role}] {p.fullName || p.name} ({p.name})
-              </option>
-            ))}
+            <option value="">
+              {user?.role === "semi_admin" ? `Direct Under Me (${user?.name || "Semi-Admin"})` : "Direct / Root (Admin)"}
+            </option>
+            {parents
+              .filter(p => form.role === "semi_admin" ? p.role === "semi_admin" : ["semi_admin", "distributor", "super_ds", "seller"].includes(p.role))
+              .map(p => (
+                <option key={p._id} value={p._id}>
+                  [{p.role}] {p.fullName || p.name} ({p.name})
+                </option>
+              ))}
           </select>
         </div>
       )}
