@@ -1,8 +1,18 @@
 import { useState, useEffect } from "react"
 import { useTheme } from "../context/ThemeContext"
 
+const DIST_WALLET_PAGES = [
+  { id: "dpc-dpm-dpq",    code: "01", label: "DPC / DPM / DPQ Counters",     sub: "Daily, Monthly, Quarterly & 4 Profits" },
+  { id: "ppc-split",      code: "02", label: "PPC Value & Profit Split",     sub: "1 PPC Rate, 3-Way & User Sale %" },
+  { id: "drp-rank",       code: "03", label: "DRP & Rank Conversion Rules",  sub: "DS DRP Rate, Rank & Weekly Rules" },
+  { id: "closing-salary", code: "04", label: "Closing Pool & Monthly Salary",sub: "Distribution Closing & Payout Day" },
+  { id: "levels",         code: "05", label: "Level Hierarchies & Rewards",  sub: "Distributor & Direct Seller Ranks" },
+  { id: "company-wallet", code: "06", label: "Company Unclaimed Wallet",     sub: "Unclaimed PPC Slots & Ledger" },
+]
+
 export default function AdminPPCSettings() {
   const { isDark } = useTheme()
+  const [activePage, setActivePage] = useState("dpc-dpm-dpq")
   const [loading, setLoading] = useState(false)
   const [settings, setSettings] = useState(null)
   const [message, setMessage] = useState({ type: "", text: "" })
@@ -383,6 +393,27 @@ export default function AdminPPCSettings() {
       setLoading(false)
     }
   }
+
+  const handleRunDistributionClosing = async () => {
+    if (!window.confirm("Distribute open Royalty Closing Pool to active Distributors now?")) return
+    try {
+      setClosingBusy(true)
+      const token = localStorage.getItem("token")
+      const res = await fetch(`${import.meta.env.VITE_API_URL}/api/royalty/disburse`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({})
+      })
+      const d = await res.json()
+      if (!res.ok) throw new Error(d.message || "Closing failed")
+      alert(d.message || "Closing distributed!")
+      fetchSettings()
+    } catch (err) {
+      alert(err.message)
+    } finally {
+      setClosingBusy(false)
+    }
+  }
   
   return (
     <div className={`space-y-6 select-none max-w-5xl mx-auto transition-colors duration-200 ${
@@ -402,18 +433,65 @@ export default function AdminPPCSettings() {
           <h1 className={`text-xl sm:text-2xl font-black uppercase tracking-tight ${
             isDark ? "text-white" : "text-stone-900"
           }`}>
-            Distribution Wallet, Closing & Profit Rules
+            Distribution Wallet
           </h1>
           <p className={`text-xs font-medium mt-0.5 ${
             isDark ? "text-stone-400" : "text-stone-600"
           }`}>
-            Live DPC / DPM / DPQ qualification counters, per-closing payouts, and configurable profit percentages (DRP, Direct Selling, Direct Team & Distributorship Profit).
+            Har module (DPC / DPM / DPQ, PPC Value &amp; Split, DRP &amp; Rank Rules, Closing &amp; Salary, Levels, Company Wallet) ko alag-alag page me organize kiya gaya hai.
           </p>
         </div>
       </div>
 
+      {/* SUB-PAGE DIRECTORY NAVIGATION */}
+      <div className={`p-3 rounded-2xl border ${
+        isDark ? "bg-[#0d120f] border-white/[0.08]" : "bg-white border-stone-200 shadow-sm"
+      }`}>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {DIST_WALLET_PAGES.map(pg => {
+            const active = activePage === pg.id
+            return (
+              <button
+                key={pg.id}
+                type="button"
+                onClick={() => setActivePage(pg.id)}
+                className={`text-left p-2.5 rounded-xl border transition-all cursor-pointer ${
+                  active
+                    ? isDark
+                      ? "bg-amber-500/15 border-amber-400/50 text-amber-300 shadow-sm"
+                      : "bg-amber-50 border-amber-400 text-amber-900 shadow-sm"
+                    : isDark
+                      ? "bg-white/[0.02] border-white/[0.06] text-stone-300 hover:bg-white/[0.06]"
+                      : "bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className={`text-[9px] font-mono font-black px-1.5 py-0.5 rounded ${
+                    active ? "bg-amber-500 text-black" : isDark ? "bg-white/10 text-stone-400" : "bg-stone-200 text-stone-600"
+                  }`}>
+                    {pg.code}
+                  </span>
+                </div>
+                <div className="text-[11px] font-black leading-tight mt-1.5">{pg.label}</div>
+                <div className={`text-[9.5px] leading-tight mt-0.5 ${isDark ? "text-stone-400" : "text-stone-500"}`}>
+                  {pg.sub}
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {activePage === "dpc-dpm-dpq" && !distWallet && (
+        <div className={`p-6 rounded-2xl border text-center text-xs font-mono ${
+          isDark ? "bg-[#111713] border-white/[0.08] text-stone-400" : "bg-white border-stone-200 text-stone-500"
+        }`}>
+          Loading DPC / DPM / DPQ qualification counters...
+        </div>
+      )}
+
       {/* DISTRIBUTION WALLET (DPC / DPM / DPQ) & CLOSING */}
-      {distWallet && (
+      {activePage === "dpc-dpm-dpq" && distWallet && (
         <div className={`p-5 sm:p-6 rounded-3xl border space-y-5 ${
           isDark ? "bg-[#111713] border-amber-500/25" : "bg-white border-amber-200 shadow-sm"
         }`}>
@@ -429,26 +507,7 @@ export default function AdminPPCSettings() {
             <button
               type="button"
               disabled={closingBusy}
-              onClick={async () => {
-                if (!window.confirm("Distribute open Royalty Closing Pool to active Distributors now?")) return
-                try {
-                  setClosingBusy(true)
-                  const token = localStorage.getItem("token")
-                  const res = await fetch(`${import.meta.env.VITE_API_URL}/api/royalty/disburse`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                    body: JSON.stringify({})
-                  })
-                  const d = await res.json()
-                  if (!res.ok) throw new Error(d.message || "Closing failed")
-                  alert(d.message || "Closing distributed!")
-                  fetchSettings()
-                } catch (err) {
-                  alert(err.message)
-                } finally {
-                  setClosingBusy(false)
-                }
-              }}
+              onClick={handleRunDistributionClosing}
               className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50 shrink-0"
             >
               {closingBusy ? "Closing..." : "Run Distribution Closing"}
@@ -530,6 +589,7 @@ export default function AdminPPCSettings() {
       )}
 
       {/* ── DISTRIBUTION QUICK CARDS ── */}
+      {activePage === "dpc-dpm-dpq" && (
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className={`p-4 rounded-2xl border transition-colors ${
           isDark ? "bg-[#111713] border-emerald-500/30" : "bg-white border-emerald-300 shadow-sm"
@@ -567,11 +627,16 @@ export default function AdminPPCSettings() {
           </p>
         </div>
       </div>
+      )}
 
       {/* ── SETTINGS FORM ── */}
+      {["ppc-split", "drp-rank", "closing-salary", "levels"].includes(activePage) && (
       <div className={`rounded-3xl border p-5 sm:p-7 shadow-xl ${
         isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200"
       }`}>
+        <div className="text-[10px] font-mono font-black uppercase tracking-widest text-amber-500 mb-1">
+          PAGE {DIST_WALLET_PAGES.find(p => p.id === activePage)?.code} &middot; {DIST_WALLET_PAGES.find(p => p.id === activePage)?.label}
+        </div>
         <h2 className={`text-lg font-black uppercase tracking-tight mb-4 flex items-center gap-2 ${
           isDark ? "text-white" : "text-stone-900"
         }`}>
@@ -592,6 +657,7 @@ export default function AdminPPCSettings() {
         <form onSubmit={handleSubmit} className="space-y-8">
           
           {/* Section 1: Base PPC & Withdrawal */}
+          {activePage === "ppc-split" && (
           <div className={`p-5 rounded-2xl border space-y-4 ${
             isDark ? "bg-black/40 border-white/[0.06]" : "bg-stone-50 border-stone-200"
           }`}>
@@ -645,8 +711,37 @@ export default function AdminPPCSettings() {
               </div>
             </div>
           </div>
+          )}
 
-          {/* Section: Monthly Lifetime Salary Payout */}
+          {/* Section: Monthly Lifetime Salary Payout & Closing Pool */}
+          {activePage === "closing-salary" && (
+          <>
+          {distWallet && (
+            <div className={`p-5 rounded-2xl border space-y-3 ${
+              isDark ? "bg-black/40 border-amber-500/25" : "bg-amber-50/50 border-amber-200"
+            }`}>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className={`text-sm font-black uppercase tracking-wider ${
+                    isDark ? "text-amber-300" : "text-amber-900"
+                  }`}>
+                    Distribution Closing Cycle Pool
+                  </h3>
+                  <p className={`text-xs mt-0.5 ${isDark ? "text-stone-400" : "text-stone-600"}`}>
+                    Open Cycle: <strong>{distWallet.closing?.openCycleTotalPPC || 0} PPC</strong> (&#8377;{(distWallet.closing?.openCyclePoolRupees || 0).toLocaleString("en-IN")}) | Last Closing: <strong>{distWallet.closing?.lastDistributedAt ? new Date(distWallet.closing.lastDistributedAt).toLocaleDateString("en-IN") : "Not closed yet"}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={closingBusy}
+                  onClick={handleRunDistributionClosing}
+                  className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs uppercase tracking-wider cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  {closingBusy ? "Closing..." : "Run Distribution Closing"}
+                </button>
+              </div>
+            </div>
+          )}
           <div className={`p-5 rounded-2xl border space-y-4 ${
             isDark ? "bg-black/40 border-purple-500/20" : "bg-purple-50/50 border-purple-200"
           }`}>
@@ -715,8 +810,12 @@ export default function AdminPPCSettings() {
               )}
             </div>
           </div>
+          </>
+          )}
 
           {/* Section 2: Distribution Rates */}
+          {activePage === "ppc-split" && (
+          <>
           <div className={`p-5 rounded-2xl border space-y-4 ${
             isDark ? "bg-black/40 border-white/[0.06]" : "bg-stone-50 border-stone-200"
           }`}>
@@ -853,8 +952,12 @@ export default function AdminPPCSettings() {
               </div>
             </div>
           </div>
+          </>
+          )}
 
           {/* Section 4: Distributor Level Up Settings (Dynamic) */}
+          {activePage === "levels" && (
+          <div className="space-y-6">
           <div className={`p-5 sm:p-6 rounded-2xl border space-y-4 ${
             isDark ? "bg-[#121814] border-purple-500/30" : "bg-purple-50/40 border-purple-200"
           }`}>
@@ -1059,8 +1162,11 @@ export default function AdminPPCSettings() {
               ))}
             </div>
           </div>
+          </div>
+          )}
 
           {/* DRP + SINGLE-ID RANK UPGRADE & WEEKLY MAINTENANCE RULES */}
+          {activePage === "drp-rank" && (
           <div className={`p-5 rounded-2xl border space-y-4 ${
             isDark ? "bg-emerald-500/[0.04] border-emerald-500/20" : "bg-emerald-50/50 border-emerald-200"
           }`}>
@@ -1149,6 +1255,7 @@ export default function AdminPPCSettings() {
               </label>
             </div>
           </div>
+          )}
 
           {/* Submit Button */}
           <button
@@ -1165,9 +1272,10 @@ export default function AdminPPCSettings() {
           
         </form>
       </div>
+      )}
       
       {/* ── ACTIVE SETTINGS SNAPSHOT ── */}
-      {settings && (
+      {activePage === "ppc-split" && settings && (
         <div className={`rounded-3xl border p-5 sm:p-7 space-y-4 ${
           isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200 shadow-sm"
         }`}>
@@ -1223,7 +1331,15 @@ export default function AdminPPCSettings() {
       )}
 
       {/* ── 🏦 COMPANY ACCOUNT (UNCLAIMED PPC WALLET) ── */}
-      {companyAccount && (
+      {activePage === "company-wallet" && !companyAccount && (
+        <div className={`p-6 rounded-2xl border text-center text-xs font-mono ${
+          isDark ? "bg-[#111713] border-white/[0.08] text-stone-400" : "bg-white border-stone-200 text-stone-500"
+        }`}>
+          Loading Company Account Wallet...
+        </div>
+      )}
+
+      {activePage === "company-wallet" && companyAccount && (
         <div className={`rounded-3xl border p-5 sm:p-7 space-y-4 ${
           isDark ? "bg-[#111713] border-amber-500/25" : "bg-white border-amber-200 shadow-sm"
         }`}>

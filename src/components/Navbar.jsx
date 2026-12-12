@@ -99,7 +99,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
         { label: "ALL ORDERS", pg: "admin-orders" },
         { label: "REQUESTS", pg: "admin-requests" },
         { label: "REQ HISTORY", pg: "admin-requests-history" },
-        { label: "PPC SETTINGS", pg: "admin-ppc-settings" },
+        { label: "DISTRIBUTION WALLET", pg: "admin-ppc-settings" },
         { label: "WITHDRAWALS", pg: "admin-withdrawal-management" },
         { label: "EMAIL SETTINGS", pg: "email-settings" },
         { label: "BANNERS", pg: "admin-banners" },

@@ -150,8 +150,8 @@ export default function Admin({ setPage }) {
       items: [
         {
           id: "admin-ppc-settings",
-          title: "PPC & Commission Controls",
-          desc: "Set per-click wallet rates, distributor coin margins & rewards",
+          title: "Distribution Wallet (DPC / DPM / DPQ / PPC)",
+          desc: "Open organized pages for DPC/DPM/DPQ, PPC Split, DRP & Rank Rules, Closing, Levels & Company Wallet",
           icon: "💰",
           tag: "FINANCE",
           accent: isDark ? "from-yellow-500/20 to-transparent text-yellow-300 border-yellow-500/30" : "from-yellow-500/10 to-yellow-500/5 text-yellow-800 border-yellow-300",
