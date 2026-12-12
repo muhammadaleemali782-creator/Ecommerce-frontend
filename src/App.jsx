@@ -374,7 +374,7 @@ function AppContent() {
 
         case "admin-orders":
           if (!loggedIn) return <Login setPage={setPage} />
-          if (role !== "admin") return <Home setPage={setPage} />
+          if (!["admin", "semi_admin"].includes(role)) return <Home setPage={setPage} />
           return <AdminOrders />
 
         // ── ☢️ DATA PURGE (ADMIN ONLY) ──

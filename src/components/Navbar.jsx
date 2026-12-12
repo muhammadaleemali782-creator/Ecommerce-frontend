@@ -167,6 +167,7 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
         { label: "USER CONVERSION", pg: "admin-users" },
         { label: "REQUESTS", pg: "admin-requests", badge: pageBadge["admin-requests"] },
         { label: "REQ HISTORY", pg: "admin-requests-history" },
+        { label: "ORDER APPROVALS", pg: "admin-orders" },
         { label: "PROFIT STATEMENT", pg: "ppc-statement" },
         { label: "DISTRIBUTION WALLET", pg: "admin-ppc-settings" },
         { label: "ROYALTY CLOSING", pg: "admin-royalty" },

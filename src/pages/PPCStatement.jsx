@@ -331,10 +331,10 @@ export default function PPCStatement({ setPage }) {
           isDark ? "bg-[#111713] border-white/[0.08]" : "bg-white border-stone-200"
         }`}>
           <p className="text-[10px] font-mono uppercase text-purple-400">
-            {statementData?.user?.role === "admin" ? "Company Account Total" : "Lifetime PPC Earned"}
+            {["admin", "semi_admin"].includes(statementData?.user?.role) ? "Company Account Total" : "Lifetime PPC Earned"}
           </p>
           <p className="text-xl font-black mt-1 text-purple-400">
-            {statementData?.user?.role === "admin"
+            {["admin", "semi_admin"].includes(statementData?.user?.role)
               ? `\u20B9${Number(statementData?.user?.totalCompanyPPCEarned || 0).toLocaleString("en-IN")}`
               : `${statementData?.user?.totalPPCEarned || 0} PPC`}
           </p>

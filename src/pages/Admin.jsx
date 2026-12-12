@@ -268,8 +268,16 @@ export default function Admin({ setPage }) {
       ]
     },
     {
-      category: "Vendor Product Requests (No Own Products)",
+      category: "Vendor Products & Order Approvals",
       items: [
+        {
+          id: "admin-orders",
+          title: "Final Order Approvals",
+          desc: "Approve pending / vendor-approved orders (triggers PPC, DRP & vendor payouts) or reject",
+          icon: "\u2705",
+          tag: "ORDER APPROVAL",
+          accent: isDark ? "from-emerald-500/20 to-transparent text-emerald-300 border-emerald-500/30" : "from-emerald-500/10 to-emerald-500/5 text-emerald-800 border-emerald-300",
+        },
         {
           id: "admin-products",
           title: "Vendor Requested Products",

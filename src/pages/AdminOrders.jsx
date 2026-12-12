@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react"
+import { useAuth } from "../context/AuthContext"
 import InvoiceModal from "../components/InvoiceModal"
 import { useTheme } from "../context/ThemeContext"
 import EducaLogo from "../components/EducaLogo"
@@ -204,6 +205,8 @@ const ApprovalTimeline = ({ order, fmtDate }) => {
 }
 
 export default function AdminOrders() {
+  const { user } = useAuth() || {}
+  const canChangeSeller = user?.role === "admin"
   const { isDark } = useTheme()
   const [orders,      setOrders]      = useState([])
   const [loading,     setLoading]     = useState(true)
@@ -683,12 +686,14 @@ export default function AdminOrders() {
                       <div>
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[9px] text-emerald-400 font-bold uppercase tracking-wider">🏷️ Seller</span>
+                          {canChangeSeller && (
                           <button
                             onClick={() => openChangeSellerModal(order)}
                             className="px-1.5 py-0.5 rounded text-[8.5px] font-mono font-bold bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 cursor-pointer"
                           >
                             ✏️ Change
                           </button>
+                          )}
                         </div>
                         <div className="font-bold text-white text-xs mt-1 truncate">
                           {hasDirectSeller ? sellerName : "Direct Seller"}
@@ -932,6 +937,7 @@ export default function AdminOrders() {
                                     {hasDirectSeller ? sellerName : "Direct Seller"}
                                   </span>
                                 </div>
+                                {canChangeSeller && (
                                 <button
                                   onClick={() => openChangeSellerModal(order)}
                                   className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-500/10 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition-all cursor-pointer hover:scale-105 active:scale-95 whitespace-nowrap"
@@ -939,6 +945,7 @@ export default function AdminOrders() {
                                 >
                                   ✏️ Change
                                 </button>
+                                )}
                               </div>
                               {sellerId && (
                                 <div className="text-[10px] text-emerald-300/90 pl-1 mt-0.5">
