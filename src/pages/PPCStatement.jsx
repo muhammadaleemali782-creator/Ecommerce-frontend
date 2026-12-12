@@ -162,13 +162,15 @@ export default function PPCStatement({ setPage }) {
       setError("")
 
       let url = ""
-      if (isAdmin && selectedUserId) {
+      const params = new URLSearchParams()
+      if (isAdmin && selectedUserId === "__company__") {
+        url = `${import.meta.env.VITE_API_URL}/api/ppc-settings/ledger`
+        params.append("scope", "company")
+      } else if (isAdmin && selectedUserId) {
         url = `${import.meta.env.VITE_API_URL}/api/ppc-settings/ledger/${selectedUserId}`
       } else {
         url = `${import.meta.env.VITE_API_URL}/api/ppc-settings/ledger`
       }
-
-      const params = new URLSearchParams()
       if (walletFilter !== "all") params.append("walletType", walletFilter)
 
       const now = new Date()
@@ -275,10 +277,34 @@ export default function PPCStatement({ setPage }) {
 
         {/* User Badge or Admin Picker */}
         {isAdmin ? (
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedUserId("")}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                  selectedUserId === ""
+                    ? "bg-blue-600 border-blue-500 text-white shadow-sm"
+                    : isDark ? "bg-stone-900 border-white/[0.12] text-stone-300" : "bg-stone-100 border-stone-300 text-stone-700"
+                }`}
+              >
+                Global Orders (Merged)
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedUserId("__company__")}
+                className={`px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all cursor-pointer ${
+                  selectedUserId === "__company__"
+                    ? "bg-purple-600 border-purple-500 text-white shadow-sm"
+                    : isDark ? "bg-stone-900 border-white/[0.12] text-stone-300" : "bg-stone-100 border-stone-300 text-stone-700"
+                }`}
+              >
+                Company Unclaimed Only
+              </button>
+            </div>
             <span className="text-xs font-bold text-blue-500 uppercase tracking-wider">Inspect User:</span>
             <select
-              value={selectedUserId}
+              value={selectedUserId === "__company__" ? "" : selectedUserId}
               onChange={(e) => setSelectedUserId(e.target.value)}
               className={`text-xs font-semibold px-3 py-2 rounded-xl border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                 isDark ? "bg-stone-900 border-white/[0.12] text-white" : "bg-stone-50 border-stone-300 text-stone-900"
@@ -481,25 +507,40 @@ export default function PPCStatement({ setPage }) {
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-blue-500">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span>
-                          {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
-                          {row.positionType === "company_combined"
-                            ? ` (${row.slotCount} Unclaimed Slots)`
-                            : row.positionType === "company_direct"
-                              ? " (Direct SDS Slot)"
-                              : row.positionType === "company_parent"
-                                ? " (2nd SDS Slot)"
-                                : row.positionType === "company_distributor"
-                                  ? " (Dist. Slot)"
-                                  : ""}
-                        </span>
+                        {row.isGlobalMerged ? (
+                          <span className="text-[11px]">
+                            Co: {"\u20B9"}{Number(row.companyRupees || 0).toLocaleString("en-IN")} | Mem: {"\u20B9"}{Number(row.memberRupees || 0).toLocaleString("en-IN")} ({row.slotCount} Splits)
+                          </span>
+                        ) : (
+                          <span>
+                            {row.commissionType === "vendor" ? "Base" : `${row.percentageShare}%`}
+                            {row.positionType === "company_combined"
+                              ? ` (${row.slotCount} Unclaimed Slots)`
+                              : row.positionType === "company_direct"
+                                ? " (Direct SDS Slot)"
+                                : row.positionType === "company_parent"
+                                  ? " (2nd SDS Slot)"
+                                  : row.positionType === "company_distributor"
+                                    ? " (Dist. Slot)"
+                                    : ""}
+                          </span>
+                        )}
                         <span className="px-1.5 py-0.5 rounded bg-blue-500/10 border border-blue-500/25 text-[10px] font-bold">
                           {isOpen ? "Hide \u25B2" : "Details \u25BC"}
                         </span>
                       </div>
                     </td>
                     <td className="py-3 px-4 font-black text-blue-400 text-sm">
-                      {row.commissionType === "drp" ? (
+                      {row.isGlobalMerged ? (
+                        <div>
+                          <div>+{row.ppcCount} PPC</div>
+                          {row.vendorRupees > 0 && (
+                            <div className="text-[10px] font-mono text-amber-400">
+                              Vendor {"\u20B9"}{Number(row.vendorRupees).toLocaleString("en-IN")}
+                            </div>
+                          )}
+                        </div>
+                      ) : row.commissionType === "drp" ? (
                         <span className="text-emerald-400 text-xs uppercase">DRP Cash</span>
                       ) : row.commissionType === "vendor" ? (
                         <span className="text-amber-400 text-xs uppercase">Vendor Payout</span>
@@ -566,16 +607,19 @@ export default function PPCStatement({ setPage }) {
                   <span>{new Date(row.date).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
                   <span className="font-mono">{row.order?._id ? `Order #${row.order._id.slice(-6)}` : ""}</span>
                   <span className="font-bold text-blue-400">
-                    {row.percentageShare}%{" "}
-                    {row.positionType === "company_combined"
-                      ? `(${row.slotCount} Unclaimed Slots)`
-                      : row.positionType === "company_direct"
-                        ? "(Direct SDS Slot)"
-                        : row.positionType === "company_parent"
-                          ? "(2nd SDS Slot)"
-                          : row.positionType === "company_distributor"
-                            ? "(Dist. Slot)"
-                            : "Share"}
+                    {row.isGlobalMerged
+                      ? `Co \u20B9${Number(row.companyRupees || 0).toLocaleString("en-IN")} | Mem \u20B9${Number(row.memberRupees || 0).toLocaleString("en-IN")} (${row.slotCount} Splits)`
+                      : `${row.percentageShare}% ${
+                        row.positionType === "company_combined"
+                          ? `(${row.slotCount} Unclaimed Slots)`
+                          : row.positionType === "company_direct"
+                            ? "(Direct SDS Slot)"
+                            : row.positionType === "company_parent"
+                              ? "(2nd SDS Slot)"
+                              : row.positionType === "company_distributor"
+                                ? "(Dist. Slot)"
+                                : "Share"
+                      }`}
                     {" "}{isOpen ? "\u25B2" : "\u25BC"}
                   </span>
                 </div>

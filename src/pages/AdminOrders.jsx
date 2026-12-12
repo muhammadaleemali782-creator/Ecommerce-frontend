@@ -206,7 +206,7 @@ const ApprovalTimeline = ({ order, fmtDate }) => {
 
 export default function AdminOrders() {
   const { user } = useAuth() || {}
-  const canChangeSeller = user?.role === "admin"
+  const canChangeSeller = ["admin", "semi_admin"].includes(user?.role)
   const { isDark } = useTheme()
   const [orders,      setOrders]      = useState([])
   const [loading,     setLoading]     = useState(true)
