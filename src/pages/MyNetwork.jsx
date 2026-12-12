@@ -23,6 +23,20 @@ const STYLE = `
     from { opacity:0; transform:translateY(12px) scale(0.92); }
     to   { opacity:1; transform:translateY(0)    scale(1);    }
   }
+  @keyframes dmDashFlow {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes dmOpsEnter {
+    from { opacity:0; transform:translateX(-14px) scale(0.95); }
+    to   { opacity:1; transform:translateX(0)     scale(1);    }
+  }
+  .dm-ops-line {
+    stroke-dasharray: 6 6;
+    animation: dmDashFlow 1.1s linear infinite, fadeIn 0.25s ease-out both;
+  }
+  .dm-ops-node {
+    animation: dmOpsEnter 0.34s cubic-bezier(0.22,1,0.36,1) both;
+  }
   .mn-btn { transition:all .14s ease; cursor:pointer; border:none; }
   .mn-btn:hover  { opacity:.85; }
   .mn-btn:active { transform:scale(.96); }
@@ -577,7 +591,7 @@ function AnalyticsPanel({ selectedUser, treeData, onClose }) {
   )
 }
 
-function FilterBar({ allNodes, hasDmTrees = false, selectedId, roleFilter, onSelectNode, onSelectRole, onReset }) {
+function FilterBar({ allNodes, hasOpsTrees = false, showVendorDm = false, onToggleVendorDm, selectedId, roleFilter, onSelectNode, onSelectRole, onReset }) {
   const { isDark } = useTheme() || {}
   const [search, setSearch]     = useState("")
   const [nodeOpen, setNodeOpen] = useState(false)
@@ -590,7 +604,7 @@ function FilterBar({ allNodes, hasDmTrees = false, selectedId, roleFilter, onSel
   const sel=allNodes.find(n=>String(n.id)===String(selectedId))
   const sc=sel?getRC(sel.role, isDark):null
   const hasF=selectedId||(roleFilter&&roleFilter!=="all")
-  const roleTabs=(()=>{const nr=sel?.role;if(!nr||nr==="admin"||nr==="semi_admin"){const base=[{key:"all",label:"All"},{key:"semi_admin",label:getRoleLabelPlural("semi_admin")},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(hasDmTrees)base.push({key:"digital_marketing",label:getRoleLabel("digital_marketing")});return base}if(nr==="distributor")return[{key:"all",label:"All"},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(nr==="seller"||nr==="super_ds")return[{key:"all",label:"All"},{key:"seller",label:getRoleLabelPlural("seller")},{key:"user",label:getRoleLabelPlural("user")}];return[{key:"all",label:"All"}]})()
+  const roleTabs=(()=>{const nr=sel?.role;if(!nr||nr==="admin"||nr==="semi_admin"){const base=[{key:"all",label:"All"},{key:"semi_admin",label:getRoleLabelPlural("semi_admin")},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(hasOpsTrees && showVendorDm){base.push({key:"digital_marketing",label:getRoleLabel("digital_marketing")});base.push({key:"vendor",label:getRoleLabel("vendor")})}return base}if(nr==="distributor")return[{key:"all",label:"All"},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(nr==="seller"||nr==="super_ds")return[{key:"all",label:"All"},{key:"seller",label:getRoleLabelPlural("seller")},{key:"user",label:getRoleLabelPlural("user")}];return[{key:"all",label:"All"}]})()
   return (
     <div style={{display:"flex",flexDirection:"column",background:isDark?"#111417":"#fff",borderRadius:12,border:`1px solid ${isDark?"rgba(255,255,255,0.08)":"#e2e8f0"}`,boxShadow:isDark?"0 2px 16px rgba(0,0,0,0.4)":"0 2px 10px rgba(0,0,0,0.08)",padding:"12px 16px",marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:10}}>
@@ -627,13 +641,30 @@ function FilterBar({ allNodes, hasDmTrees = false, selectedId, roleFilter, onSel
       </div>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:10,paddingTop:10,marginTop:8,borderTop:`1px solid ${isDark?"rgba(255,255,255,0.08)":"#f1f5f9"}`}}>
         <span style={{fontSize:13,fontWeight:600,color:isDark?"#94a3b8":"#475569",whiteSpace:"nowrap"}}>👥 Show only:</span>
-        <div style={{display:"flex",gap:6,flexWrap:"wrap"}}>
+        <div style={{display:"flex",gap:6,flexWrap:"wrap",alignItems:"center",flex:1}}>
           {roleTabs.map(tab=>{const isA=roleFilter===tab.key;const tc=tab.key==="all"?(isDark?{bg:"rgba(255,255,255,0.08)",border:"#64748b",text:"#f1f5f9",dot:"#94a3b8"}:{bg:"#f1f5f9",border:"#94a3b8",text:"#334155",dot:"#94a3b8"}):getRC(tab.key, isDark);return(
             <button key={tab.key} className="mn-btn" onClick={()=>onSelectRole(tab.key)} style={{display:"inline-flex",alignItems:"center",gap:6,padding:"5px 14px",borderRadius:999,border:`1.5px solid ${isA?tc.border:(isDark?"rgba(255,255,255,0.1)":"#e2e8f0")}`,background:isA?tc.bg:(isDark?"#161c18":"#f8fafc"),color:isA?tc.text:(isDark?"#94a3b8":"#64748b"),fontSize:12,fontWeight:isA?700:500,whiteSpace:"nowrap"}}>
               {tab.key!=="all"&&<span style={{width:7,height:7,borderRadius:"50%",background:isA?tc.dot:"#94a3b8",display:"inline-block"}}/>}
               {tab.label}
             </button>
           )})}
+          {hasOpsTrees && (
+            <button
+              type="button"
+              className="mn-btn"
+              onClick={onToggleVendorDm}
+              style={{
+                display:"inline-flex",alignItems:"center",gap:6,padding:"5px 14px",borderRadius:999,marginLeft:"auto",
+                border:showVendorDm ? "1.5px solid #d946ef" : (isDark?"1.5px solid rgba(255,255,255,0.15)":"1.5px solid #cbd5e1"),
+                background:showVendorDm ? (isDark?"rgba(217,70,239,0.2)":"#fdf4ff") : (isDark?"#161c18":"#f8fafc"),
+                color:showVendorDm ? (isDark?"#f0abfc":"#a21caf") : (isDark?"#94a3b8":"#475569"),
+                fontSize:12,fontWeight:700,whiteSpace:"nowrap"
+              }}
+            >
+              <span style={{width:7,height:7,borderRadius:"50%",background:showVendorDm?"#d946ef":"#94a3b8",display:"inline-block"}}/>
+              Vendor &amp; DM {showVendorDm ? "ON" : "OFF"}
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -645,7 +676,11 @@ function calcLayout(node,depth=0,pos={x:0},collapsed={}){
   const nodeId=String(node.id||node._id||"")
   const kids=collapsed[nodeId]?[]:sortKids(node.children||[])
   if(kids.length===0){const x=pos.x;pos.x+=DT.nodeW+DT.gapX;return{node,x,y:depth*(DT.nodeH+DT.gapY),kids:[]}}
-  const cl=kids.map(k=>calcLayout(k,depth+1,pos,collapsed))
+  const hasSemiTier = node.role === "admin" && kids.some(k => k.role === "semi_admin")
+  const cl=kids.map(k=>{
+    const nextDepth = hasSemiTier && k.role !== "semi_admin" ? depth + 2 : depth + 1
+    return calcLayout(k,nextDepth,pos,collapsed)
+  })
   const firstCX=cl[0].x+DT.nodeW/2;const lastCX=cl[cl.length-1].x+DT.nodeW/2
   return{node,x:(firstCX+lastCX)/2-DT.nodeW/2,y:depth*(DT.nodeH+DT.gapY),kids:cl}
 }
@@ -703,10 +738,18 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
   const salesLayouts=(roots||[]).map(r=>calcLayout(r,0,pos,collapsed))
   let dmDividerX=null
   if(salesLayouts.length>0 && (dmRoots||[]).length>0){
-    dmDividerX=pos.x+10
-    pos.x+=56
+    dmDividerX=pos.x+14
+    pos.x+=64
   }
   const dmLayouts=(dmRoots||[]).map(r=>calcLayout(r,0,pos,collapsed))
+  const opsLinks=[]
+  if(salesLayouts.length>0 && dmLayouts.length>0){
+    const busY=salesLayouts[0].y+DT.nodeH/2
+    opsLinks.push({x1:salesLayouts[0].x+DT.nodeW,y1:busY,x2:dmLayouts[0].x,y2:busY})
+    for(let k=1;k<dmLayouts.length;k++){
+      opsLinks.push({x1:dmLayouts[k-1].x+DT.nodeW,y1:busY,x2:dmLayouts[k].x,y2:busY})
+    }
+  }
   const layouts=[...salesLayouts, ...dmLayouts]
   const allNodes=[];layouts.forEach(l=>flattenLayout(l,allNodes))
   const edges=[];layouts.forEach(l=>collectEdges(l,edges))
@@ -821,11 +864,24 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
               y1={-6}
               x2={dmDividerX}
               y2={rawH - 12}
-              stroke={isDark ? "rgba(232,121,249,0.45)" : "#d946ef"}
+              stroke={isDark ? "rgba(232,121,249,0.35)" : "#e9d5ff"}
               strokeWidth="1.5"
-              strokeDasharray="6 6"
+              strokeDasharray="4 6"
             />
           )}
+          {opsLinks.map((lnk, idx) => (
+            <line
+              key={`ops-${idx}`}
+              className="dm-ops-line"
+              x1={lnk.x1}
+              y1={lnk.y1}
+              x2={lnk.x2}
+              y2={lnk.y2}
+              stroke={isDark ? "#e879f9" : "#c026d3"}
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+          ))}
           {edges.map((edge,i)=>{
             const x1=edge.from.x+DT.nodeW/2
             const y1=edge.from.y+DT.nodeH
@@ -841,9 +897,12 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
                         : DT.lineClr
             const width = (isHighlight1||isHighlight2) ? 2.5 : 1.5
             // ✅ STRAIGHT lines — M x1 y1 L x2 y2
+            const edgePath = (y2 - y1 > DT.gapY + 20)
+              ? `M ${x1} ${y1} L ${x1} ${y1 + 26} L ${x2} ${y1 + 26} L ${x2} ${y2}`
+              : `M ${x1} ${y1} L ${x2} ${y2}`
             return(
               <path key={i}
-                d={`M ${x1} ${y1} L ${x2} ${y2}`}
+                d={edgePath}
                 fill="none"
                 stroke={color}
                 strokeWidth={width}
@@ -856,8 +915,9 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
           const nodeId=String(layout.node.id||layout.node._id||i)
           const c=getRC(layout.node.role, isDark);const hasKids=(layout.node.children||[]).length>0;const isColld=!!collapsed[nodeId]
           const icon=c.label==="Distributor"?"🏢":c.label==="Seller"?"🛒":c.label==="Admin"?"👑":"👤"
+          const isOpsRole = layout.node.role === "digital_marketing" || layout.node.role === "vendor"
           return(
-            <div key={nodeId} style={{position:"absolute",left:layout.x,top:layout.y,width:DT.nodeW,height:DT.nodeH,animation:`dtNodeIn 0.3s cubic-bezier(.4,0,.2,1) ${i*0.02}s both`}}>
+            <div key={nodeId} className={isOpsRole ? "dm-ops-node" : ""} style={{position:"absolute",left:layout.x,top:layout.y,width:DT.nodeW,height:DT.nodeH,animation:isOpsRole ? undefined : `dtNodeIn 0.3s cubic-bezier(.4,0,.2,1) ${i*0.02}s both`}}>
               <div className="mn-card"
                 onClick={()=>{
                   setHighlightId(p=>p===nodeId?null:nodeId)
@@ -880,14 +940,14 @@ function DesktopTree({ roots, dmRoots = [], onSelect }) {
                   borderRadius:16,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",
                   boxShadow: highlightId===nodeId ? `0 0 0 3px ${lineColor}40,0 4px 16px ${lineColor}30` : (isDark?"0 4px 20px rgba(0,0,0,0.4)":`0 4px 16px ${c.dot}20,0 1px 4px rgba(0,0,0,0.06)`),
                   userSelect:"none",padding:"8px 8px",boxSizing:"border-box",gap:1,cursor:"pointer"}}>
-                <div style={{fontSize:22,lineHeight:1,filter:"drop-shadow(0 1px 2px rgba(0,0,0,0.12))"}}>{icon}</div>
-                <div style={{fontSize:12,fontWeight:800,color:isDark?"#ffffff":c.text,lineHeight:1.2,fontFamily:"monospace",letterSpacing:"0.04em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center",marginTop:2}}>{layout.node.name}</div>
+                <div style={{fontSize:19,lineHeight:1,filter:"drop-shadow(0 1px 2px rgba(0,0,0,0.12))"}}>{icon}</div>
+                <div style={{fontSize:12,fontWeight:800,color:isDark?"#ffffff":c.text,lineHeight:1.2,fontFamily:"monospace",letterSpacing:"0.04em",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center",marginTop:1}}>{layout.node.name}</div>
                 {layout.node.fullName && layout.node.fullName.trim() !== "" && layout.node.fullName.toLowerCase() !== layout.node.name.toLowerCase() && (
-                  <div style={{fontSize:11,fontWeight:600,color:isDark?"#94a3b8":"#475569",lineHeight:1.2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center"}}>{layout.node.fullName}</div>
+                  <div style={{fontSize:10.5,fontWeight:600,color:isDark?"#94a3b8":"#475569",lineHeight:1.15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",maxWidth:DT.nodeW-16,textAlign:"center"}}>{layout.node.fullName}</div>
                 )}
-                <div style={{fontSize:9,color:c.dot,fontWeight:700,background:isDark?`${c.dot}25`:`${c.dot}12`,borderRadius:99,padding:"1px 8px",marginTop:1,textTransform:"uppercase",letterSpacing:"0.04em"}}>
+                <div style={{fontSize:8.5,color:c.dot,fontWeight:700,background:isDark?`${c.dot}25`:`${c.dot}12`,borderRadius:99,padding:"1px 7px",marginTop:1,textTransform:"uppercase",letterSpacing:"0.03em",whiteSpace:"nowrap",maxWidth:DT.nodeW-12,overflow:"hidden",textOverflow:"ellipsis"}}>
                   {layout.node.role === "digital_marketing"
-                    ? `${c.label} | ${(layout.node.children || []).length === 0 ? "0 Khali" : `${(layout.node.children || []).length} Leads`}`
+                    ? `DM | ${(layout.node.children || []).length === 0 ? "0 Khali" : `${(layout.node.children || []).length} Leads`}`
                     : c.label}
                 </div>
               </div>
@@ -913,6 +973,8 @@ export default function MyNetwork() {
   const {isDark}=useTheme()||{}
   const [tree,setTree]=useState([])
   const [dmTrees,setDmTrees]=useState([])
+  const [vendorTrees,setVendorTrees]=useState([])
+  const [showVendorDm,setShowVendorDm]=useState(false)
   const [loading,setLoading]=useState(false)
   const [error,setError]=useState(null)
   const [viewMode,setViewMode]=useState("graph")
@@ -938,6 +1000,7 @@ export default function MyNetwork() {
         const data=await res.json()
         setTree(Array.isArray(data)?data:Array.isArray(data?.tree)?data.tree:[])
         setDmTrees(Array.isArray(data?.dmTrees)?data.dmTrees:[])
+        setVendorTrees(Array.isArray(data?.vendorTrees)?data.vendorTrees:[])
       }catch(err){setError(err.message)}finally{setLoading(false)}
     };load()
   },[])
@@ -945,9 +1008,10 @@ export default function MyNetwork() {
     if(tree&&tree.length>0){let r=tree[0];if(!["admin","semi_admin"].includes(user?.role)){const f=tree.filter(n=>n.role!=="admin");if(f.length>0)r=f[0]}setGraphRoot(r)}
   },[tree,user])
 
-  const allNodes=useMemo(()=>{const l=[];[...tree,...dmTrees].forEach(r=>collectAllNodes(r,l));return l},[tree,dmTrees])
+  const opsTrees=useMemo(()=>[...dmTrees,...vendorTrees],[dmTrees,vendorTrees])
+  const allNodes=useMemo(()=>{const l=[];[...tree,...opsTrees].forEach(r=>collectAllNodes(r,l));return l},[tree,opsTrees])
   const displayRoots=useMemo(()=>{
-    if(roleFilter==="digital_marketing" && !filteredId) return []
+    if(["digital_marketing","vendor"].includes(roleFilter) && !filteredId) return []
     let roots=tree
     if(filteredId){
       let found=null
@@ -958,23 +1022,27 @@ export default function MyNetwork() {
     if(roleFilter!=="all")roots=roots.map(r=>filterTopByRole(r,roleFilter)).filter(Boolean)
     return roots
   },[filteredId,roleFilter,tree])
-  const visibleDmRoots=useMemo(()=>{
-    if(!dmTrees||dmTrees.length===0) return []
+  const visibleOpsRoots=useMemo(()=>{
+    if(opsTrees.length===0) return []
     if(filteredId){
-      for(const r of dmTrees){const f=findNodeById(r,filteredId);if(f)return [f]}
+      for(const r of opsTrees){const f=findNodeById(r,filteredId);if(f)return [f]}
       return []
     }
-    if(roleFilter==="all" || roleFilter==="digital_marketing") return dmTrees
+    if(!showVendorDm) return []
+    if(roleFilter==="all") return opsTrees
+    if(roleFilter==="digital_marketing") return dmTrees
+    if(roleFilter==="vendor") return vendorTrees
     return []
-  },[dmTrees,filteredId,roleFilter])
+  },[opsTrees,dmTrees,vendorTrees,showVendorDm,filteredId,roleFilter])
   const networkSubtree=useMemo(()=>{
     if(!graphRoot)return null;const uid=graphRoot.id||graphRoot._id
     for(const r of tree){const f=findNodeById(r,uid);if(f)return f}
     return graphRoot
   },[graphRoot,tree])
 
+  const handleToggleVendorDm=()=>{setShowVendorDm(p=>!p);if(["digital_marketing","vendor"].includes(roleFilter))setRoleFilter("all")}
   const handleReset=()=>{setFilteredId(null);setRoleFilter("all")}
-  const handleSelNode=id=>{setFilteredId(id);setRoleFilter("all")}
+  const handleSelNode=id=>{if(opsTrees.some(r=>findNodeById(r,id)))setShowVendorDm(true);setFilteredId(id);setRoleFilter("all")}
   const handleClick=useCallback(node=>setSelectedUser(node),[])
 
   const renderNode=(node,level=0)=>(
@@ -1031,25 +1099,42 @@ export default function MyNetwork() {
                 {filteredId&&<button className="mn-btn" onClick={handleReset} style={{padding:"5px 8px",borderRadius:8,border:"1.5px solid #fca5a5",background:"#fff1f2",color:"#dc2626",fontSize:11,fontWeight:700}}>✕</button>}
               </div>
             </div>
+            {opsTrees.length>0&&(
+              <div style={{padding:"8px 14px",borderBottom:`1px solid ${isDark?"rgba(255,255,255,0.08)":"#f1f5f9"}`,display:"flex",justifyContent:"space-between",alignItems:"center",gap:8}}>
+                <span style={{fontSize:10,fontWeight:700,color:isDark?"#94a3b8":"#64748b"}}>Side Ops Filter</span>
+                <button className="mn-btn" onClick={handleToggleVendorDm}
+                  style={{padding:"4px 11px",borderRadius:99,fontSize:11,fontWeight:800,cursor:"pointer",border:showVendorDm?"1.5px solid #d946ef":`1.5px solid ${isDark?"rgba(255,255,255,0.14)":"#cbd5e1"}`,background:showVendorDm?(isDark?"rgba(217,70,239,0.2)":"#fdf4ff"):(isDark?"rgba(255,255,255,0.05)":"#f8fafc"),color:showVendorDm?(isDark?"#f5d0fe":"#a21caf"):(isDark?"#cbd5e1":"#475569")}}>
+                  Vendor & DM {showVendorDm?"ON":"OFF"}
+                </button>
+              </div>
+            )}
             <div style={{ padding:"8px 0", height:"calc(100vh - 280px)", minHeight:340, overflow:"hidden" }}>
-              <DesktopTree roots={displayRoots} dmRoots={visibleDmRoots} onSelect={handleClick}/>
+              <DesktopTree roots={displayRoots} dmRoots={visibleOpsRoots} onSelect={handleClick}/>
             </div>
           </div>
         )}
         {viewMode==="network"&&!loading&&(
           <div style={{display:"flex",flexDirection:"column",gap:12}}>
+            {opsTrees.length>0&&(
+              <div style={{display:"flex",justifyContent:"flex-end"}}>
+                <button className="mn-btn" onClick={handleToggleVendorDm}
+                  style={{padding:"5px 12px",borderRadius:99,fontSize:11,fontWeight:800,cursor:"pointer",border:showVendorDm?"1.5px solid #d946ef":`1.5px solid ${isDark?"rgba(255,255,255,0.14)":"#cbd5e1"}`,background:showVendorDm?(isDark?"rgba(217,70,239,0.2)":"#fdf4ff"):(isDark?"#111417":"#fff"),color:showVendorDm?(isDark?"#f5d0fe":"#a21caf"):(isDark?"#cbd5e1":"#475569")}}>
+                  Vendor & DM {showVendorDm?"ON":"OFF"}
+                </button>
+              </div>
+            )}
             <div style={{background:isDark?"#111417":"#fff",borderRadius:14,padding:12,boxShadow:isDark?"0 1px 12px rgba(0,0,0,0.4)":"0 1px 8px rgba(0,0,0,0.06)",border:`1px solid ${isDark?"rgba(255,255,255,0.08)":"transparent"}`}}>
               <ConnectedUsers subtree={networkSubtree}/>
             </div>
-            {dmTrees.length>0&&(
-              <div style={{background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff",borderRadius:14,padding:12,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef"}}>
+            {showVendorDm&&opsTrees.length>0&&(
+              <div className="dm-ops-node" style={{background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff",borderRadius:14,padding:12,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef"}}>
                 <div style={{fontSize:11,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.05em",color:isDark?"#f0abfc":"#a21caf",marginBottom:8}}>
-                  Digital Marketing Desk (Bagal Me / Separate)
+                  Vendor & DM Desk (Bagal Me / Separate)
                 </div>
-                {dmTrees.map(dm=>(
-                  <div key={dm.id}>
-                    {renderNode(dm)}
-                    {(dm.children||[]).length===0&&(
+                {opsTrees.map(node=>(
+                  <div key={node.id}>
+                    {renderNode(node)}
+                    {node.role==="digital_marketing"&&(node.children||[]).length===0&&(
                       <div style={{fontSize:11,color:isDark?"#4ade80":"#16a34a",fontWeight:700,padding:"4px 12px"}}>Khali (0 unrouted leads)</div>
                     )}
                   </div>
@@ -1099,7 +1184,7 @@ export default function MyNetwork() {
             </div>
             <button className="mn-btn" onClick={()=>setSelectedUser(null)} style={{width:30,height:30,borderRadius:"50%",border:"none",background:isDark?"rgba(255,255,255,0.1)":"#e2e8f0",color:isDark?"#ffffff":"#334155",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>✕</button>
           </div>
-          <AnalyticsPanel selectedUser={selectedUser} treeData={[...tree,...dmTrees]} onClose={()=>setSelectedUser(null)}/>
+          <AnalyticsPanel selectedUser={selectedUser} treeData={[...tree,...opsTrees]} onClose={()=>setSelectedUser(null)}/>
         </div>
       )}
     </div>
@@ -1129,17 +1214,25 @@ export default function MyNetwork() {
         {error&&<div style={{padding:"12px 16px",background:isDark?"rgba(220,38,38,0.15)":"#fef2f2",borderRadius:10,color:"#dc2626",fontSize:13,border:`1px solid ${isDark?"rgba(220,38,38,0.3)":"#fecaca"}`}}>❌ {error}</div>}
         {viewMode==="network"&&!loading&&(
           <>
-            <div style={{display:"grid",gridTemplateColumns:dmTrees.length>0?"repeat(auto-fit, minmax(300px, 1fr))":"1fr",gap:16,alignItems:"start"}}>
+            {opsTrees.length>0&&(
+              <div style={{display:"flex",justifyContent:"flex-end",marginBottom:10}}>
+                <button className="mn-btn" onClick={handleToggleVendorDm}
+                  style={{padding:"5px 12px",borderRadius:99,fontSize:11,fontWeight:800,cursor:"pointer",border:showVendorDm?"1.5px solid #d946ef":`1.5px solid ${isDark?"rgba(255,255,255,0.14)":"#cbd5e1"}`,background:showVendorDm?(isDark?"rgba(217,70,239,0.2)":"#fdf4ff"):(isDark?"#161c18":"#f8fafc"),color:showVendorDm?(isDark?"#f5d0fe":"#a21caf"):(isDark?"#cbd5e1":"#475569")}}>
+                  Vendor & DM {showVendorDm?"ON":"OFF"}
+                </button>
+              </div>
+            )}
+            <div style={{display:"grid",gridTemplateColumns:showVendorDm&&opsTrees.length>0?"repeat(auto-fit, minmax(300px, 1fr))":"1fr",gap:16,alignItems:"start"}}>
               <ConnectedUsers subtree={networkSubtree}/>
-              {dmTrees.length>0&&(
-                <div style={{background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff",borderRadius:12,padding:14,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef"}}>
+              {showVendorDm&&opsTrees.length>0&&(
+                <div className="dm-ops-node" style={{background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff",borderRadius:12,padding:14,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef"}}>
                   <div style={{fontSize:11,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.05em",color:isDark?"#f0abfc":"#a21caf",marginBottom:8}}>
-                    Digital Marketing Desk (Bagal Me / Separate)
+                    Vendor & DM Desk (Bagal Me / Separate)
                   </div>
-                  {dmTrees.map(dm=>(
-                    <div key={dm.id}>
-                      {renderNode(dm)}
-                      {(dm.children||[]).length===0&&(
+                  {opsTrees.map(node=>(
+                    <div key={node.id}>
+                      {renderNode(node)}
+                      {node.role==="digital_marketing"&&(node.children||[]).length===0&&(
                         <div style={{fontSize:11,color:isDark?"#4ade80":"#16a34a",fontWeight:700,padding:"4px 12px"}}>Khali (0 unrouted leads)</div>
                       )}
                     </div>
@@ -1152,27 +1245,27 @@ export default function MyNetwork() {
         )}
         {viewMode==="graph"&&!loading&&(
           <>
-            {allNodes.length>0&&<FilterBar allNodes={allNodes} hasDmTrees={dmTrees.length>0} selectedId={filteredId} roleFilter={roleFilter} onSelectNode={handleSelNode} onSelectRole={setRoleFilter} onReset={handleReset}/>}
+            {allNodes.length>0&&<FilterBar allNodes={allNodes} hasOpsTrees={opsTrees.length>0} showVendorDm={showVendorDm} onToggleVendorDm={handleToggleVendorDm} selectedId={filteredId} roleFilter={roleFilter} onSelectNode={handleSelNode} onSelectRole={setRoleFilter} onReset={handleReset}/>}
             <div style={{background:isDark?"#090c0b":"#f8fafc",borderRadius:14,border:isDark?"1px solid rgba(255,255,255,0.08)":"1px solid #e8eef4",height:"calc(100vh - 180px)",minHeight:400,overflow:"hidden"}}>
-              <DesktopTree roots={displayRoots} dmRoots={visibleDmRoots} onSelect={handleClick}/>
+              <DesktopTree roots={displayRoots} dmRoots={visibleOpsRoots} onSelect={handleClick}/>
             </div>
           </>
         )}
         {viewMode==="tree"&&!loading&&(
           <>
-            {allNodes.length>0&&<FilterBar allNodes={allNodes} hasDmTrees={dmTrees.length>0} selectedId={filteredId} roleFilter={roleFilter} onSelectNode={handleSelNode} onSelectRole={setRoleFilter} onReset={handleReset}/>}
-            {(displayRoots.length>0 || visibleDmRoots.length>0)?(
-              <div style={{marginTop:8,display:"grid",gridTemplateColumns:displayRoots.length>0 && visibleDmRoots.length>0 ? "repeat(auto-fit, minmax(280px, 1fr))" : "1fr",gap:16,alignItems:"start"}}>
+            {allNodes.length>0&&<FilterBar allNodes={allNodes} hasOpsTrees={opsTrees.length>0} showVendorDm={showVendorDm} onToggleVendorDm={handleToggleVendorDm} selectedId={filteredId} roleFilter={roleFilter} onSelectNode={handleSelNode} onSelectRole={setRoleFilter} onReset={handleReset}/>}
+            {(displayRoots.length>0 || visibleOpsRoots.length>0)?(
+              <div style={{marginTop:8,display:"grid",gridTemplateColumns:displayRoots.length>0 && visibleOpsRoots.length>0 ? "repeat(auto-fit, minmax(280px, 1fr))" : "1fr",gap:16,alignItems:"start"}}>
                 {displayRoots.length>0 && <div>{displayRoots.map(n=>renderNode(n))}</div>}
-                {visibleDmRoots.length>0 && (
-                  <div style={{padding:12,borderRadius:12,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef",background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff"}}>
+                {visibleOpsRoots.length>0 && (
+                  <div className="dm-ops-node" style={{padding:12,borderRadius:12,border:isDark?"1px dashed rgba(232,121,249,0.35)":"1px dashed #d946ef",background:isDark?"rgba(192,38,211,0.06)":"#fdf4ff"}}>
                     <div style={{fontSize:11,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.05em",color:isDark?"#f0abfc":"#a21caf",marginBottom:8}}>
-                      Digital Marketing Desk (Separate)
+                      Vendor & DM Desk (Separate)
                     </div>
-                    {visibleDmRoots.map(dm => (
-                      <div key={dm.id}>
-                        {renderNode(dm)}
-                        {(dm.children || []).length === 0 && (
+                    {visibleOpsRoots.map(node => (
+                      <div key={node.id}>
+                        {renderNode(node)}
+                        {node.role==="digital_marketing" && (node.children || []).length === 0 && (
                           <div style={{fontSize:11,color:isDark?"#4ade80":"#16a34a",fontWeight:700,padding:"4px 12px"}}>
                             Khali (0 unrouted leads)
                           </div>
@@ -1198,7 +1291,7 @@ export default function MyNetwork() {
             </div>
             <button className="mn-btn" onClick={()=>setSelectedUser(null)} style={{width:32,height:32,borderRadius:"50%",border:"none",background:isDark?"rgba(255,255,255,0.1)":"#e2e8f0",color:isDark?"#ffffff":"#334155",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>✕</button>
           </div>
-          <AnalyticsPanel selectedUser={selectedUser} treeData={[...tree,...dmTrees]} onClose={()=>setSelectedUser(null)}/>
+          <AnalyticsPanel selectedUser={selectedUser} treeData={[...tree,...opsTrees]} onClose={()=>setSelectedUser(null)}/>
         </div>
       )}
     </div>
