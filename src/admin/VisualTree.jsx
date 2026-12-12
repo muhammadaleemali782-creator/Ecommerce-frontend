@@ -30,22 +30,27 @@ function filterTopByRole(node, role) {
   return { ...node, children: filteredChildren }
 }
 
-const ROLE_ORDER = { admin: 0, distributor: 1, seller: 2, user: 3 }
+const ROLE_ORDER = { admin: 0, semi_admin: 1, distributor: 2, super_ds: 3, seller: 4, vendor: 5, user: 6 }
 
 const ROLE_COLORS = {
   admin:       { bg: "#f5f3ff", border: "#7c3aed", text: "#5b21b6", dot: "#7c3aed" },
+  semi_admin:  { bg: "#eef2ff", border: "#6366f1", text: "#4338ca", dot: "#6366f1" },
   distributor: { bg: "#ecfdf5", border: "#059669", text: "#064e3b", dot: "#059669" },
+  super_ds:    { bg: "#fffbeb", border: "#d97706", text: "#b45309", dot: "#d97706" },
   seller:      { bg: "#eff6ff", border: "#2563eb", text: "#1e3a8a", dot: "#2563eb" },
+  vendor:      { bg: "#f0fdfa", border: "#14b8a6", text: "#0f766e", dot: "#14b8a6" },
   user:        { bg: "#f9fafb", border: "#94a3b8", text: "#374151", dot: "#94a3b8" },
 }
 const rc = (role) => ROLE_COLORS[role] || ROLE_COLORS.user
 
 /* ─── contextual role tabs per node role ─── */
 function getRoleTabs(nodeRole) {
-  if (!nodeRole || nodeRole === "admin") {
+  if (!nodeRole || nodeRole === "admin" || nodeRole === "semi_admin") {
     return [
       { key: "all",         label: "All"          },
+      { key: "semi_admin",  label: "Semi-Admins"  },
       { key: "distributor", label: "Distributors" },
+      { key: "super_ds",    label: "Super DS"     },
       { key: "seller",      label: "Sellers"      },
     ]
   }
@@ -53,6 +58,7 @@ function getRoleTabs(nodeRole) {
     return [
       { key: "all",         label: "All"          },
       { key: "distributor", label: "Distributors" },
+      { key: "super_ds",    label: "Super DS"     },
       { key: "seller",      label: "Sellers"      },
     ]
   }

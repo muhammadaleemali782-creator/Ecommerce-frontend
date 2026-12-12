@@ -27,6 +27,8 @@ export const getRoleLabel = (role) =>
 export const getRoleLabelPlural = (role) => {
   const map = {
     admin:       "Admins",
+    semi_admin:  "Semi-Admins",
+    vendor:      "Vendors",
     distributor: "Distributors",
     super_ds:    "Super DS Members",
     digital_marketing: "Digital Marketing Team",

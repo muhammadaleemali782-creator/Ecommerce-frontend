@@ -53,11 +53,13 @@ function filterTopByRole(node, role) {
   return { ...node, children: (node.children || []).filter(c => c.role === role) }
 }
 
-const ROLE_SORT  = { distributor:0, super_ds:1, digital_marketing:2, seller:3, user:4, admin:5 }
-const ROLE_ORDER = { admin:0, distributor:1, super_ds:2, digital_marketing:3, seller:4, user:5 }
+const ROLE_SORT  = { semi_admin:0, distributor:1, super_ds:2, seller:3, vendor:4, user:5, admin:6 }
+const ROLE_ORDER = { admin:0, semi_admin:1, distributor:2, super_ds:3, seller:4, vendor:5, user:6 }
 const RC = {
-  admin:             { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Admin"       },
-  super_ds:          { bg:"#fffbeb", border:"#d97706", text:"#b45309", dot:"#d97706", label:"Super DS"    },
+  admin:       { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Admin"       },
+  semi_admin:  { bg:"#eef2ff", border:"#6366f1", text:"#4338ca", dot:"#6366f1", label:"Semi-Admin"  },
+  super_ds:    { bg:"#fffbeb", border:"#d97706", text:"#b45309", dot:"#d97706", label:"Super DS"    },
+  vendor:      { bg:"#f0fdfa", border:"#14b8a6", text:"#0f766e", dot:"#14b8a6", label:"Vendor"      },
   digital_marketing: { bg:"#fdf4ff", border:"#c026d3", text:"#a21caf", dot:"#c026d3", label:"Digital Marketing" },
   distributor: { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Distributor" },
   seller:      { bg:"#eff6ff", border:"#3b82f6", text:"#1d4ed8", dot:"#3b82f6", label:"Seller"      },
@@ -66,8 +68,10 @@ const RC = {
 const getRC = (r, isDark = false) => {
   if (isDark) {
     const d = {
-      admin:             { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e", label: "Admin" },
-      super_ds:          { bg: "rgba(217,119,6,0.18)",  border: "#f59e0b", text: "#fbbf24", dot: "#f59e0b", label: "Super DS" },
+      admin:       { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e", label: "Admin" },
+      semi_admin:  { bg: "rgba(99,102,241,0.18)", border: "#818cf8", text: "#a5b4fc", dot: "#818cf8", label: "Semi-Admin" },
+      super_ds:    { bg: "rgba(217,119,6,0.18)",  border: "#f59e0b", text: "#fbbf24", dot: "#f59e0b", label: "Super DS" },
+      vendor:      { bg: "rgba(20,184,166,0.18)", border: "#2dd4bf", text: "#5eead4", dot: "#2dd4bf", label: "Vendor" },
       digital_marketing: { bg: "rgba(192,38,211,0.18)", border: "#e879f9", text: "#f0abfc", dot: "#e879f9", label: "Digital Marketing" },
       distributor: { bg: "rgba(16,185,129,0.18)", border: "#10b981", text: "#34d399", dot: "#10b981", label: "Distributor" },
       seller:      { bg: "rgba(59,130,246,0.18)",  border: "#3b82f6", text: "#60a5fa", dot: "#3b82f6", label: "Seller" },
@@ -581,7 +585,7 @@ function FilterBar({ allNodes, selectedId, roleFilter, onSelectNode, onSelectRol
   const sel=allNodes.find(n=>String(n.id)===String(selectedId))
   const sc=sel?getRC(sel.role, isDark):null
   const hasF=selectedId||(roleFilter&&roleFilter!=="all")
-  const roleTabs=(()=>{const nr=sel?.role;if(!nr||nr==="admin"||nr==="distributor")return[{key:"all",label:"All"},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"seller",label:getRoleLabelPlural("seller")}];if(nr==="seller")return[{key:"all",label:"All"},{key:"seller",label:getRoleLabelPlural("seller")},{key:"user",label:getRoleLabelPlural("user")}];return[{key:"all",label:"All"}]})()
+  const roleTabs=(()=>{const nr=sel?.role;if(!nr||nr==="admin"||nr==="semi_admin")return[{key:"all",label:"All"},{key:"semi_admin",label:getRoleLabelPlural("semi_admin")},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(nr==="distributor")return[{key:"all",label:"All"},{key:"distributor",label:getRoleLabelPlural("distributor")},{key:"super_ds",label:getRoleLabelPlural("super_ds")},{key:"seller",label:getRoleLabelPlural("seller")}];if(nr==="seller"||nr==="super_ds")return[{key:"all",label:"All"},{key:"seller",label:getRoleLabelPlural("seller")},{key:"user",label:getRoleLabelPlural("user")}];return[{key:"all",label:"All"}]})()
   return (
     <div style={{display:"flex",flexDirection:"column",background:isDark?"#111417":"#fff",borderRadius:12,border:`1px solid ${isDark?"rgba(255,255,255,0.08)":"#e2e8f0"}`,boxShadow:isDark?"0 2px 16px rgba(0,0,0,0.4)":"0 2px 10px rgba(0,0,0,0.08)",padding:"12px 16px",marginBottom:16}}>
       <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",gap:10}}>
@@ -908,7 +912,7 @@ export default function MyNetwork() {
     };load()
   },[])
   useEffect(()=>{
-    if(tree&&tree.length>0){let r=tree[0];if(user?.role!=="admin"){const f=tree.filter(n=>n.role!=="admin");if(f.length>0)r=f[0]}setGraphRoot(r)}
+    if(tree&&tree.length>0){let r=tree[0];if(!["admin","semi_admin"].includes(user?.role)){const f=tree.filter(n=>n.role!=="admin");if(f.length>0)r=f[0]}setGraphRoot(r)}
   },[tree,user])
 
   const allNodes=useMemo(()=>{const l=[];tree.forEach(r=>collectAllNodes(r,l));return l},[tree])
@@ -1029,7 +1033,7 @@ export default function MyNetwork() {
               <div style={{fontWeight:700,fontSize:14,color:isDark?"#ffffff":"#1e293b"}}>
                 {selectedUser.name}{selectedUser.fullName && selectedUser.fullName.trim() && selectedUser.fullName.toLowerCase() !== selectedUser.name.toLowerCase() ? ` — ${selectedUser.fullName}` : ""}
               </div>
-              <div style={{fontSize:11,color:getRC(selectedUser.role, isDark).dot,fontWeight:600,textTransform:"capitalize"}}>{selectedUser.role}</div>
+              <div style={{fontSize:11,color:getRC(selectedUser.role, isDark).dot,fontWeight:600,textTransform:"capitalize"}}>{getRoleLabel(selectedUser.role)}</div>
             </div>
             <button className="mn-btn" onClick={()=>setSelectedUser(null)} style={{width:30,height:30,borderRadius:"50%",border:"none",background:isDark?"rgba(255,255,255,0.1)":"#e2e8f0",color:isDark?"#ffffff":"#334155",fontSize:14,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>✕</button>
           </div>
