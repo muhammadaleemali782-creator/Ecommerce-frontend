@@ -37,3 +37,32 @@ export const getRoleLabelPlural = (role) => {
   }
   return map[role] || role || "Unknown"
 }
+
+export const summarizeNetworkTree = (payload) => {
+  const flat = []
+  const seen = new Set()
+  const walk = (nodes = []) => {
+    for (const n of nodes) {
+      const id = n?._id || n?.id
+      const key = id ? String(id) : null
+      if (key && seen.has(key)) continue
+      if (key) seen.add(key)
+      flat.push(n)
+      if (n?.children?.length) walk(n.children)
+    }
+  }
+  walk(Array.isArray(payload) ? payload : (payload?.tree || []))
+  walk(payload?.dmTrees || [])
+  walk(payload?.vendorTrees || [])
+  const superDs = flat.filter(u => u.role === "super_ds").length
+  return {
+    flat,
+    distributors: flat.filter(u => u.role === "distributor").length,
+    sellers: flat.filter(u => u.role === "seller").length + superDs,
+    superDs,
+    users: flat.filter(u => u.role === "user").length,
+    vendors: flat.filter(u => u.role === "vendor").length,
+    digitalMarketing: flat.filter(u => u.role === "digital_marketing").length,
+    semiAdmins: flat.filter(u => u.role === "semi_admin").length,
+  }
+}

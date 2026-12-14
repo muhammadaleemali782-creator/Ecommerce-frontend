@@ -5,6 +5,7 @@ import AdminAnalytics from "../admin/AdminAnalytics"
 import CreateUser from "../admin/CreateUser"
 import ShareButton from "../components/ShareButton"
 import EducaLogo from "../components/EducaLogo"
+import { summarizeNetworkTree } from "../utils/roleLabels"
 
 /*
   ═════════════════════════════════════════════════════════════════════
@@ -24,7 +25,9 @@ export default function Admin({ setPage }) {
   const { isDark } = useTheme()
   const [tab, setTab] = useState("overview")
   const [searchModule, setSearchModule] = useState("")
-  const [networkStats, setNetworkStats] = useState({ distributors: 0, sellers: 0, users: 0 })
+  const [networkStats, setNetworkStats] = useState({
+    distributors: 0, sellers: 0, superDs: 0, users: 0, vendors: 0, digitalMarketing: 0, semiAdmins: 0
+  })
 
   useEffect(() => {
     const load = async () => {
@@ -34,15 +37,7 @@ export default function Admin({ setPage }) {
           headers: { Authorization: `Bearer ${token}` }
         })
         if (!res.ok) return
-        const tree = await res.json()
-        const flat = []
-        const walk = (nodes) => nodes.forEach(n => { flat.push(n); if (n.children?.length) walk(n.children) })
-        walk(Array.isArray(tree) ? tree : (tree?.tree || []))
-        setNetworkStats({
-          distributors: flat.filter(u => u.role === "distributor").length,
-          sellers:      flat.filter(u => u.role === "seller").length,
-          users:        flat.filter(u => u.role === "user").length,
-        })
+        setNetworkStats(summarizeNetworkTree(await res.json()))
       } catch {}
     }
     load()
@@ -464,6 +459,26 @@ export default function Admin({ setPage }) {
               </div>
             </div>
           </div>
+
+          {(networkStats.superDs + networkStats.vendors + networkStats.digitalMarketing + networkStats.semiAdmins) > 0 && (
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              {[
+                { label: "Super DS", count: networkStats.superDs, cls: "border-amber-500/30 text-amber-500 bg-amber-500/10" },
+                { label: "Vendors", count: networkStats.vendors, cls: "border-teal-500/30 text-teal-400 bg-teal-500/10" },
+                { label: "Digital Marketing", count: networkStats.digitalMarketing, cls: "border-fuchsia-500/30 text-fuchsia-400 bg-fuchsia-500/10" },
+                { label: "Semi-Admins", count: networkStats.semiAdmins, cls: "border-indigo-500/30 text-indigo-400 bg-indigo-500/10" },
+              ].filter(x => x.count > 0).map(item => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => setPage?.("admin-users")}
+                  className={`px-2.5 py-1 rounded-full border text-[10px] font-bold uppercase tracking-wider font-mono cursor-pointer hover:opacity-85 transition-opacity ${item.cls}`}
+                >
+                  {item.label}: {item.count}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Tab Navigation Pill Bar */}
           <div className="flex items-center gap-2 mt-6 overflow-x-auto no-scrollbar pb-1">

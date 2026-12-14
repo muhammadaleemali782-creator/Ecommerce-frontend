@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react"
 import InlineLoader from "../components/InlineLoader"
 import { useTheme } from "../context/ThemeContext"
+import { summarizeNetworkTree } from "../utils/roleLabels"
 
 export default function AdminAnalytics({ setPage }) {
   const { isDark } = useTheme()
-  const [tree, setTree] = useState([])
   const [flatUsers, setFlatUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -23,27 +23,7 @@ export default function AdminAnalytics({ setPage }) {
         if (!res.ok) throw new Error("Failed to fetch tree")
 
         const data = await res.json()
-        const safeTree = Array.isArray(data) ? data : (data?.tree || [])
-
-        setTree(safeTree)
-
-        // Flatten tree with normalized id + parentId
-        const flatten = (nodes = [], parentId = null, acc = []) => {
-          nodes.forEach(n => {
-            const nodeId = n._id || n.id
-            acc.push({
-              ...n,
-              id: nodeId,
-              parentId
-            })
-            if (n.children?.length) {
-              flatten(n.children, nodeId, acc)
-            }
-          })
-          return acc
-        }
-
-        setFlatUsers(flatten(safeTree))
+        setFlatUsers(summarizeNetworkTree(data).flat)
       } catch (err) {
         console.error("AdminAnalytics error:", err)
         setError(err.message)
@@ -57,7 +37,7 @@ export default function AdminAnalytics({ setPage }) {
 
   /* ================= COUNTS ================= */
   const distributors = flatUsers.filter(u => u.role === "distributor")
-  const sellers = flatUsers.filter(u => u.role === "seller")
+  const sellers = flatUsers.filter(u => ["seller", "super_ds"].includes(u.role))
   const users = flatUsers.filter(u => u.role === "user")
 
   /* ================= LOADING / ERROR ================= */
