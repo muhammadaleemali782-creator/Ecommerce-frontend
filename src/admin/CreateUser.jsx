@@ -84,11 +84,9 @@ export default function CreateUser() {
       return alert("Name, Email and Password are required")
     }
 
-    const allowedForActor = user?.role === "admin"
-      ? ["semi_admin", "vendor", "distributor", "super_ds", "seller", "digital_marketing", "user"]
-      : user?.role === "semi_admin"
-        ? ["semi_admin", "vendor", "distributor", "super_ds", "seller", "user"]
-        : ["user"]
+    const allowedForActor = isPrivileged
+      ? ["semi_admin", "vendor", "distributor", "super_ds", "digital_marketing", "seller", "user"]
+      : ["user"]
 
     if (!allowedForActor.includes(form.role)) {
       return alert("Aap yeh role create karne ke liye authorized nahi hain.")
@@ -104,7 +102,7 @@ export default function CreateUser() {
 
       const canPickParent = ["semi_admin", "distributor", "super_ds", "seller", "user"].includes(form.role)
       const resolvedParentId = isPrivileged
-        ? (canPickParent && form.parentId ? form.parentId : (user?.role === "semi_admin" ? user?.id : null))
+        ? (canPickParent ? (form.parentId || (user?.role === "semi_admin" ? user?.id : null)) : null)
         : user?.id
 
       const res = await fetch(`${import.meta.env.VITE_API_URL}/users/create`, {
@@ -286,28 +284,17 @@ export default function CreateUser() {
           value={form.role}
           onChange={handleChange}
         >
-          {user?.role === "admin" && (
+          {isPrivileged ? (
             <>
               <option value="semi_admin">Semi-Admin (Operations &amp; Wallet)</option>
               <option value="vendor">Vendor (Supplier Partner - VN001)</option>
               <option value="distributor">Distributor (DB001)</option>
               <option value="super_ds">Super DS (SDS001)</option>
               <option value="seller">Direct Seller / DS (DS001)</option>
-              <option value="digital_marketing">Digital Marketing (Routing Only)</option>
+              <option value="digital_marketing">Digital Marketing (DM001 - Routing Only)</option>
               <option value="user">Customer / User (US001)</option>
             </>
-          )}
-          {user?.role === "semi_admin" && (
-            <>
-              <option value="semi_admin">Semi-Admin (Operations &amp; Wallet)</option>
-              <option value="vendor">Vendor (Supplier Partner - VN001)</option>
-              <option value="distributor">Distributor (DB001)</option>
-              <option value="super_ds">Super DS (SDS001)</option>
-              <option value="seller">Direct Seller / DS (DS001)</option>
-              <option value="user">Customer / User (US001)</option>
-            </>
-          )}
-          {!isPrivileged && (
+          ) : (
             <option value="user">Customer / User (Referral &amp; Member Creation = User Only)</option>
           )}
         </select>
