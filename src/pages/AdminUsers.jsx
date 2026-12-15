@@ -1165,7 +1165,7 @@ export default function AdminUsers() {
                 <input
                   value={editForm.name}
                   onChange={e => setEditForm({ ...editForm, name: e.target.value })}
-                  placeholder="e.g. DB001"
+                  placeholder="e.g. EV001 ya SA001"
                   className={`w-full p-2.5 rounded-xl border text-xs focus:outline-none font-mono ${
                     isDark ? "bg-black/40 border-white/10 text-white placeholder:text-stone-600 focus:border-[#fbbf24]" : "bg-stone-50 border-stone-200 text-stone-900 placeholder:text-stone-400 focus:border-blue-500"
                   }`}

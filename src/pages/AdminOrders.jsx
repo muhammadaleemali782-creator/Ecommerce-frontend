@@ -1200,7 +1200,7 @@ export default function AdminOrders() {
                   setSellerSearch(e.target.value)
                   setSelectedNewSellerId(e.target.value)
                 }}
-                placeholder="Seller Name, ID (e.g. DB001/DS005), ya Email..."
+                placeholder="Seller Name, ID (e.g. EV001), ya Email..."
                 className={`w-full p-2.5 rounded-xl border text-xs focus:outline-none transition-colors ${
                   isDark
                     ? "bg-black/50 border-white/15 text-white placeholder:text-stone-600 focus:border-amber-400"

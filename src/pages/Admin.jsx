@@ -220,7 +220,7 @@ export default function Admin({ setPage }) {
       items: [
         {
           id: "semi-create-vendor",
-          title: "Create Vendor (VN001)",
+          title: "Create Vendor (EV001)",
           desc: "Onboard new supplier vendor accounts with product listing access",
           icon: "\u{1F6CD}",
           tag: "CREATE VENDOR",
@@ -229,7 +229,7 @@ export default function Admin({ setPage }) {
         },
         {
           id: "semi-create-dist",
-          title: "Create Distributor (DB001)",
+          title: "Create Distributor (EV001)",
           desc: "Register new Distributors or US / DS / Super DS members",
           icon: "\u{1F3E2}",
           tag: "CREATE DIST",

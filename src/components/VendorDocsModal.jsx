@@ -36,7 +36,7 @@ export default function VendorDocsModal({ docType = "welcome", profile, companyS
   const companyGST = company?.gst || ""
 
   const vName = profile?.fullName || profile?.name || "Vendor Partner"
-  const vId = profile?.name || "VN001"
+  const vId = profile?.name || "EV001"
   const vEmail = profile?.email || "-"
   const vPhone = profile?.phone || "-"
   const vAddress = profile?.address || "-"

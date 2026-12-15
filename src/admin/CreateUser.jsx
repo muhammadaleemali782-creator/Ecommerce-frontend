@@ -286,13 +286,13 @@ export default function CreateUser() {
         >
           {isPrivileged ? (
             <>
-              <option value="semi_admin">Semi-Admin (Operations &amp; Wallet)</option>
-              <option value="vendor">Vendor (Supplier Partner - VN001)</option>
-              <option value="distributor">Distributor (DB001)</option>
-              <option value="super_ds">Super DS (SDS001)</option>
-              <option value="seller">Direct Seller / DS (DS001)</option>
-              <option value="digital_marketing">Digital Marketing (DM001 - Routing Only)</option>
-              <option value="user">Customer / User (US001)</option>
+              <option value="semi_admin">Semi-Admin (Operations &amp; Wallet - SA001)</option>
+              <option value="vendor">Vendor (Supplier Partner - EV001)</option>
+              <option value="distributor">Distributor (EV001)</option>
+              <option value="super_ds">Super DS (EV001)</option>
+              <option value="seller">Direct Seller / DS (EV001)</option>
+              <option value="digital_marketing">Digital Marketing (Routing Only - EV001)</option>
+              <option value="user">Customer / User (EV001)</option>
             </>
           ) : (
             <option value="user">Customer / User (Referral &amp; Member Creation = User Only)</option>
