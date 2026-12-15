@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react"
+import { getRoleLabel } from "../utils/roleLabels"
 
 function MemberNode({
   member,
@@ -47,7 +48,7 @@ function MemberNode({
 
         <div className="flex items-center gap-2 shrink-0">
           <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${st.badge || "bg-stone-500/10 text-stone-400 border-stone-500/20"}`}>
-            {member.role === "seller" ? "Direct Seller" : member.role}
+            {getRoleLabel(member.role)}
           </span>
 
           {children.length > 0 && (
@@ -192,7 +193,7 @@ export default function CollapsibleTeamTree({
                 </div>
               </div>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${st.badge || ""}`}>
-                {u.role === "seller" ? "Direct Seller" : u.role}
+                {getRoleLabel(u.role)}
               </span>
             </div>
           )

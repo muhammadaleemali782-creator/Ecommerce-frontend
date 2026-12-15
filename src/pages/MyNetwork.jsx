@@ -75,30 +75,31 @@ function filterTopByRole(node, role) {
 const ROLE_SORT  = { semi_admin:0, distributor:1, super_ds:2, seller:3, vendor:4, user:5, admin:6 }
 const ROLE_ORDER = { admin:0, semi_admin:1, distributor:2, super_ds:3, seller:4, vendor:5, user:6 }
 const RC = {
-  admin:       { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Admin"       },
-  semi_admin:  { bg:"#eef2ff", border:"#6366f1", text:"#4338ca", dot:"#6366f1", label:"Semi-Admin"  },
-  super_ds:    { bg:"#fffbeb", border:"#d97706", text:"#b45309", dot:"#d97706", label:"Super DS"    },
-  vendor:      { bg:"#f0fdfa", border:"#14b8a6", text:"#0f766e", dot:"#14b8a6", label:"Vendor"      },
-  digital_marketing: { bg:"#fdf4ff", border:"#c026d3", text:"#a21caf", dot:"#c026d3", label:"Digital Marketing" },
-  distributor: { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label:"Distributor" },
-  seller:      { bg:"#eff6ff", border:"#3b82f6", text:"#1d4ed8", dot:"#3b82f6", label:"Seller"      },
-  user:        { bg:"#f8fafc", border:"#94a3b8", text:"#475569", dot:"#94a3b8", label:"User"        },
+  admin:       { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label: getRoleLabel("admin")       },
+  semi_admin:  { bg:"#eef2ff", border:"#6366f1", text:"#4338ca", dot:"#6366f1", label: getRoleLabel("semi_admin")  },
+  super_ds:    { bg:"#fffbeb", border:"#d97706", text:"#b45309", dot:"#d97706", label: getRoleLabel("super_ds")    },
+  vendor:      { bg:"#f0fdfa", border:"#14b8a6", text:"#0f766e", dot:"#14b8a6", label: getRoleLabel("vendor")      },
+  digital_marketing: { bg:"#fdf4ff", border:"#c026d3", text:"#a21caf", dot:"#c026d3", label: getRoleLabel("digital_marketing") },
+  distributor: { bg:"#f0fdf4", border:"#16a34a", text:"#15803d", dot:"#16a34a", label: getRoleLabel("distributor") },
+  seller:      { bg:"#eff6ff", border:"#3b82f6", text:"#1d4ed8", dot:"#3b82f6", label: getRoleLabel("seller")      },
+  user:        { bg:"#f8fafc", border:"#94a3b8", text:"#475569", dot:"#94a3b8", label: getRoleLabel("user")        },
 }
 const getRC = (r, isDark = false) => {
   if (isDark) {
     const d = {
-      admin:       { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e", label: "Admin" },
-      semi_admin:  { bg: "rgba(99,102,241,0.18)", border: "#818cf8", text: "#a5b4fc", dot: "#818cf8", label: "Semi-Admin" },
-      super_ds:    { bg: "rgba(217,119,6,0.18)",  border: "#f59e0b", text: "#fbbf24", dot: "#f59e0b", label: "Super DS" },
-      vendor:      { bg: "rgba(20,184,166,0.18)", border: "#2dd4bf", text: "#5eead4", dot: "#2dd4bf", label: "Vendor" },
-      digital_marketing: { bg: "rgba(192,38,211,0.18)", border: "#e879f9", text: "#f0abfc", dot: "#e879f9", label: "Digital Marketing" },
-      distributor: { bg: "rgba(16,185,129,0.18)", border: "#10b981", text: "#34d399", dot: "#10b981", label: "Distributor" },
-      seller:      { bg: "rgba(59,130,246,0.18)",  border: "#3b82f6", text: "#60a5fa", dot: "#3b82f6", label: "Seller" },
-      user:        { bg: "rgba(148,163,184,0.15)", border: "#64748b", text: "#cbd5e1", dot: "#94a3b8", label: "User" },
+      admin:       { bg: "rgba(22,163,74,0.18)",  border: "#22c55e", text: "#4ade80", dot: "#22c55e" },
+      semi_admin:  { bg: "rgba(99,102,241,0.18)", border: "#818cf8", text: "#a5b4fc", dot: "#818cf8" },
+      super_ds:    { bg: "rgba(217,119,6,0.18)",  border: "#f59e0b", text: "#fbbf24", dot: "#f59e0b" },
+      vendor:      { bg: "rgba(20,184,166,0.18)", border: "#2dd4bf", text: "#5eead4", dot: "#2dd4bf" },
+      digital_marketing: { bg: "rgba(192,38,211,0.18)", border: "#e879f9", text: "#f0abfc", dot: "#e879f9" },
+      distributor: { bg: "rgba(16,185,129,0.18)", border: "#10b981", text: "#34d399", dot: "#10b981" },
+      seller:      { bg: "rgba(59,130,246,0.18)",  border: "#3b82f6", text: "#60a5fa", dot: "#3b82f6" },
+      user:        { bg: "rgba(148,163,184,0.15)", border: "#64748b", text: "#cbd5e1", dot: "#94a3b8" },
     };
-    return d[r] || d.user;
+    return { ...(d[r] || d.user), label: getRoleLabel(r) };
   }
-  return RC[r] || RC.user;
+  const base = RC[r] || RC.user;
+  return { ...base, label: getRoleLabel(r) };
 }
 const sortKids = arr => [...(arr||[])].sort((a,b)=>(ROLE_SORT[a.role]??9)-(ROLE_SORT[b.role]??9))
 
@@ -1056,8 +1057,8 @@ export default function MyNetwork() {
   )
 
   const mobileNodes=useMemo(()=>{const list=[];const walk=(n,lv=1)=>{if(!n)return;list.push({...n,level:lv});sortKids(n.children||[]).forEach(c=>walk(c,lv+1))};displayRoots.forEach(r=>walk(r,1));return list},[displayRoots])
-  const roleCounts=useMemo(()=>({all:mobileNodes.length,distributor:mobileNodes.filter(n=>n.role==="distributor").length,seller:mobileNodes.filter(n=>n.role==="seller").length,user:mobileNodes.filter(n=>n.role==="user").length}),[mobileNodes])
-  const mobileFiltered=useMemo(()=>roleFilter==="all"?mobileNodes:mobileNodes.filter(n=>n.role===roleFilter),[mobileNodes,roleFilter])
+  const roleCounts=useMemo(()=>({all:mobileNodes.length,distributor:mobileNodes.filter(n=>n.role==="distributor").length,seller:mobileNodes.filter(n=>["seller","super_ds"].includes(n.role)).length,user:mobileNodes.filter(n=>n.role==="user").length}),[mobileNodes])
+  const mobileFiltered=useMemo(()=>roleFilter==="all"?mobileNodes:mobileNodes.filter(n=>roleFilter==="seller"?["seller","super_ds"].includes(n.role):n.role===roleFilter),[mobileNodes,roleFilter])
 
   const views=[{key:"network",label:"👥 Network",recommended:true},{key:"graph",label:"🌳 Graph",recommended:false},{key:"tree",label:"📋 List",recommended:false}]
 
@@ -1162,7 +1163,7 @@ export default function MyNetwork() {
                   style={{background:isDark?"#111613":"#fff",borderRadius:12,padding:"10px 12px",boxShadow:isDark?"0 2px 10px rgba(0,0,0,0.4)":"0 1px 4px rgba(0,0,0,0.05)",display:"flex",alignItems:"center",gap:10,borderLeft:`3px solid ${c.border}`}}>
                   <div style={{flex:1,minWidth:0}}>
                     <div style={{fontWeight:700,fontSize:13,color:isDark?"#ffffff":"#1e293b",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{n.name}{n.fullName && n.fullName.trim() && n.fullName.toLowerCase() !== n.name.toLowerCase() ? ` (${n.fullName})` : ""}</div>
-                    <div style={{fontSize:11,color:c.dot,fontWeight:600}}>{n.role}{n.level>1?` · L${n.level}`:""}</div>
+                    <div style={{fontSize:11,color:c.dot,fontWeight:600}}>{getRoleLabel(n.role)}{n.level>1?` · L${n.level}`:""}</div>
                   </div>
                   <span style={{fontSize:11,padding:"2px 7px",borderRadius:20,fontWeight:700,background:c.bg,color:c.text,flexShrink:0}}>📊</span>
                 </div>
@@ -1287,7 +1288,7 @@ export default function MyNetwork() {
               <div style={{fontWeight:700,fontSize:15,color:isDark?"#ffffff":"#1e293b"}}>
                 {selectedUser.name}{selectedUser.fullName && selectedUser.fullName.trim() && selectedUser.fullName.toLowerCase() !== selectedUser.name.toLowerCase() ? ` — ${selectedUser.fullName}` : ""}
               </div>
-              <div style={{fontSize:12,color:getRC(selectedUser.role, isDark).dot,fontWeight:600,textTransform:"capitalize"}}>{selectedUser.role}</div>
+              <div style={{fontSize:12,color:getRC(selectedUser.role, isDark).dot,fontWeight:600}}>{getRoleLabel(selectedUser.role)}</div>
             </div>
             <button className="mn-btn" onClick={()=>setSelectedUser(null)} style={{width:32,height:32,borderRadius:"50%",border:"none",background:isDark?"rgba(255,255,255,0.1)":"#e2e8f0",color:isDark?"#ffffff":"#334155",fontSize:16,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>✕</button>
           </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { getRoleLabel } from "../utils/roleLabels"
 
 export default function UserProfile({ userId, onBack }) {
   const [user, setUser] = useState(null)
@@ -31,7 +32,7 @@ export default function UserProfile({ userId, onBack }) {
         <div>
           <h2 className="text-xl font-bold">{user.fullName || user.name}</h2>
           <p className="text-xs font-mono text-gray-400">{user.name}</p>
-          <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full capitalize">{user.role}</span>
+          <span className="text-xs bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider inline-block mt-1">{getRoleLabel(user.role)}</span>
         </div>
       </div>
 

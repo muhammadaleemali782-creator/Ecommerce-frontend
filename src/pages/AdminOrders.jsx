@@ -4,6 +4,7 @@ import InvoiceModal from "../components/InvoiceModal"
 import { useTheme } from "../context/ThemeContext"
 import EducaLogo from "../components/EducaLogo"
 import { TableSkeleton, CardSkeleton } from "../components/Skeleton"
+import { getRoleLabel } from "../utils/roleLabels"
 
 /* ── Primary Status Badge ── */
 const StatusBadge = ({ status }) => {
@@ -702,6 +703,11 @@ export default function AdminOrders() {
                       {hasDirectSeller && sellerId && (
                         <div className="text-[9.5px] text-stone-400 mt-1">
                           ID: <span className="text-emerald-300 font-semibold">{sellerId}</span>
+                          {order.sellerId?.role && (
+                            <span className="block text-[9px] font-mono uppercase text-amber-300/90 mt-0.5">
+                              {getRoleLabel(order.sellerId.role)}
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
@@ -950,6 +956,11 @@ export default function AdminOrders() {
                               {sellerId && (
                                 <div className="text-[10px] text-emerald-300/90 pl-1 mt-0.5">
                                   ID: {sellerId}
+                                  {order.sellerId?.role && (
+                                    <span className="block text-[9px] font-mono uppercase text-amber-300/90">
+                                      {getRoleLabel(order.sellerId.role)}
+                                    </span>
+                                  )}
                                 </div>
                               )}
                             </div>

@@ -496,7 +496,12 @@ export default function Navbar({ setPage, currentPage = "home", cartCount, pageB
                   <div className={`text-[10px] font-black truncate max-w-[120px] ${isDark ? "text-white" : "text-stone-900"}`}>
                     {safeUser?.fullName || safeUser?.name || "User"}
                   </div>
-                  <div className={`text-[8px] font-mono uppercase ${
+                  {safeUser?.name && safeUser.name !== safeUser?.fullName && (
+                    <div className={`text-[9px] font-mono font-bold truncate max-w-[120px] ${isDark ? "text-stone-400" : "text-stone-500"}`}>
+                      {safeUser.name}
+                    </div>
+                  )}
+                  <div className={`text-[8px] font-mono uppercase font-bold ${
                     role === "admin" ? "text-amber-500" :
                     role === "distributor" ? "text-sky-500" :
                     role === "super_ds" ? "text-cyan-400" :

@@ -8,6 +8,7 @@ import InlineLoader from "../components/InlineLoader"
 import { PageSkeleton } from "../components/Skeleton"
 import CollapsibleTeamTree from "../components/CollapsibleTeamTree"
 import RankProgressCard from "../components/RankProgressCard"
+import { getRoleLabel } from "../utils/roleLabels"
 import { LineChart, AreaChart, Area, BarChart, Bar, Line, XAxis, YAxis, Tooltip, Legend, ResponsiveContainer, CartesianGrid, ReferenceLine, Cell } from "recharts"
 
 export default function SellerDashboard({ setPage }) {
@@ -212,7 +213,7 @@ export default function SellerDashboard({ setPage }) {
             </div>
             <div style={{flex:1,minWidth:0}}>
               <div style={{color:isDark?"#93c5fd":"rgba(255,255,255,0.75)",fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:1}}>
-                {isUser?"User":"Direct Seller"} Dashboard
+                {getRoleLabel(user.role)} Dashboard
               </div>
               <div style={{color:"#fff",fontWeight:800,fontSize:17,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
                 {user.fullName || user.name}
@@ -220,6 +221,9 @@ export default function SellerDashboard({ setPage }) {
               {user.name && user.name !== user.fullName && (
                 <div style={{color:isDark?"#94a3b8":"rgba(255,255,255,0.85)",fontSize:11,fontWeight:600,fontFamily:"monospace"}}>🆔 {user.name}</div>
               )}
+              <div style={{marginTop:4,display:"inline-block",padding:"2px 8px",borderRadius:99,background:"rgba(255,255,255,0.18)",color:"#fff",fontSize:10,fontWeight:800,textTransform:"uppercase",letterSpacing:"0.04em"}}>
+                {getRoleLabel(user.role)}
+              </div>
             </div>
           </div>
 
