@@ -237,29 +237,43 @@ export default function PPCWallet({ setPage }) {
           ? "bg-gradient-to-r from-emerald-950/40 via-stone-900 to-teal-950/40 border-emerald-500/20 text-white shadow-lg"
           : "bg-gradient-to-r from-emerald-600 to-teal-700 text-white shadow-md border-emerald-500/30"
       }`}>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4 flex-wrap">
           {walletData.role === "seller" ? (
             <div>
-              <p className="text-xs opacity-80 uppercase tracking-wider font-bold">Direct Seller Mode</p>
-              <p className="text-2xl sm:text-3xl font-black mt-0.5">Per-Product DRP</p>
-              <p className="text-[10px] opacity-75 mt-0.5">Har order par seedha ₹ cash commission</p>
+              <p className="text-xs opacity-80 uppercase tracking-wider font-bold">Direct Seller (DS) Mode</p>
+              <p className="text-2xl sm:text-3xl font-black mt-0.5">Direct Retail Profit (DRP)</p>
+              <p className="text-[10px] opacity-75 mt-0.5">DRP unlocked hai — Super DS & Team banne par DSP, DTP & DP unlock honge</p>
             </div>
           ) : (
             <div>
               <p className="text-xs opacity-80 uppercase tracking-wider font-bold">Current PPC Rate</p>
               <p className="text-2xl sm:text-3xl font-black mt-0.5">₹{walletData.currentPPCRate}</p>
-              <p className="text-[10px] opacity-75 mt-0.5">per PPC</p>
+              <p className="text-[10px] opacity-75 mt-0.5">
+                per PPC {walletData.role === "super_ds" ? `· Team: ${walletData.teamCount || 0} member${(walletData.teamCount || 0) === 1 ? "" : "s"}` : ""}
+              </p>
             </div>
           )}
           <div className="text-right">
             <p className="text-xs opacity-80 uppercase tracking-wider font-bold">
-              {walletData.role === "seller" ? "Income Mode" : "Your Share"}
+              {walletData.role === "seller" ? "Unlocked Wallets" : walletData.role === "distributor" ? "All 4 Wallets" : "PPC Status"}
             </p>
             <p className="text-2xl sm:text-3xl font-black mt-0.5">
-              {walletData.role === "seller" ? "DRP ₹" : ["super_ds"].includes(walletData.role) ? "50% / 25%" : "25%–50%"}
+              {walletData.role === "seller"
+                ? "1 / 4 (DRP)"
+                : walletData.role === "distributor"
+                  ? "4 / 4 Unlocked"
+                  : walletData.walletAccess?.dtp
+                    ? "3 / 4 Unlocked"
+                    : "2 / 4 Unlocked"}
             </p>
             <p className="text-[10px] opacity-75 mt-0.5">
-              {walletData.role === "seller" ? "Direct Cash Commission" : "of PPC value"}
+              {walletData.role === "seller"
+                ? "DRP Cash Commission"
+                : walletData.role === "distributor"
+                  ? "DRP · DSP · DTP · DP Active"
+                  : walletData.walletAccess?.dtp
+                    ? "DRP · DSP · DTP Active"
+                    : "Add 1 team member to unlock DTP"}
             </p>
           </div>
         </div>
@@ -279,23 +293,25 @@ export default function PPCWallet({ setPage }) {
                   <p className="text-2xl sm:text-3xl font-black text-emerald-500">
                     ₹{Number(walletData.totalDRPEarned || 0).toLocaleString("en-IN")}
                   </p>
-                  <p className="text-xs text-stone-400 mt-1 font-medium">Direct Seller cash commission</p>
+                  <p className="text-xs text-stone-400 mt-1 font-medium">Direct Retail Profit (DRP) cash</p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs text-stone-400 uppercase tracking-wider font-bold mb-1">Total PPC Earned</p>
+                  <p className="text-xs text-stone-400 uppercase tracking-wider font-bold mb-1">Total PPC & DRP Earned</p>
                   <p className="text-2xl sm:text-3xl font-black text-emerald-500">
                     {walletData.totalPPCEarned || 0} <span className="text-lg font-bold text-emerald-400/80">PPC</span>
+                    <span className="text-sm font-bold text-stone-400 ml-2">+ ₹{Number(walletData.totalDRPEarned || 0).toLocaleString("en-IN")} DRP</span>
                   </p>
                   {(() => {
                     const totalEstVal = Object.entries(walletData.wallets || {})
-                      .filter(([k]) => k !== "royaltyWallet")
+                      .filter(([k]) => k !== "royaltyWallet" && k !== "drp")
                       .reduce((sum, [, w]) => sum + (w.estimatedValue || 0), 0)
-                    const fallbackVal = (walletData.totalPPCEarned || 0) * (walletData.currentPPCRate || 40) * 0.25
+                    const fallbackVal = (walletData.totalPPCEarned || 0) * (walletData.currentPPCRate || 40) * 0.3333
                     const displayEst = totalEstVal > 0 ? totalEstVal : fallbackVal
                     return (
                       <p className="text-xs text-stone-400 mt-1 font-medium">
-                        Est: ₹{displayEst.toFixed(2)}
+                        PPC Est: ₹{displayEst.toFixed(2)}
+                        {(walletData.royaltyWallet || 0) > 0 ? ` · Royalty Cash: ₹${Number(walletData.royaltyWallet).toLocaleString("en-IN")}` : ""}
                       </p>
                     )
                   })()}
@@ -329,13 +345,16 @@ export default function PPCWallet({ setPage }) {
                   <p className="text-xs text-stone-400 uppercase tracking-wider font-bold mb-1">Total Withdrawn</p>
                   <p className="text-2xl sm:text-3xl font-black text-sky-500">
                     {walletData.totalWithdrawn || 0} <span className="text-lg font-bold text-sky-400/80">PPC</span>
+                    {(walletData.totalDRPWithdrawn || 0) > 0 && (
+                      <span className="text-sm font-bold text-stone-400 ml-2">+ ₹{Number(walletData.totalDRPWithdrawn).toLocaleString("en-IN")} DRP</span>
+                    )}
                   </p>
                   {(() => {
-                    const userShare = 0.25
+                    const userShare = 0.3333
                     const withdrawnEst = (walletData.totalWithdrawn || 0) * (walletData.currentPPCRate || 40) * userShare
                     return (
                       <p className="text-xs text-stone-400 mt-1 font-medium">
-                        Est: ₹{withdrawnEst.toFixed(2)}
+                        PPC Est: ₹{withdrawnEst.toFixed(2)}
                       </p>
                     )
                   })()}
@@ -354,32 +373,48 @@ export default function PPCWallet({ setPage }) {
       {/* ── Wallets Section ── */}
       {walletData.wallets && (
         <div className="space-y-4">
-          <h2 className="text-base sm:text-lg font-bold uppercase tracking-wider text-stone-400">Your Wallets</h2>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h2 className="text-base sm:text-lg font-bold uppercase tracking-wider text-stone-400">Your Wallets</h2>
+            {["seller", "super_ds", "distributor"].includes(walletData.role) && (
+              <span className="text-[11px] text-stone-400 font-medium">
+                4 Unified Income Wallets · DRP, DSP, DTP & DP
+              </span>
+            )}
+          </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {Object.entries(walletData.wallets)
-              .map(([key, wallet]) => (
+            {[
+              ...["drp", "dsp", "dtp", "dp"].filter(k => walletData.wallets?.[k]).map(k => [k, walletData.wallets[k]]),
+              ...Object.entries(walletData.wallets || {}).filter(([k]) => !["drp", "dsp", "dtp", "dp"].includes(k)),
+            ].map(([key, wallet]) => (
               <div
                 key={key}
-                className={`p-5 sm:p-6 rounded-3xl border shadow-xl flex flex-col justify-between ${
+                className={`p-5 sm:p-6 rounded-3xl border shadow-xl flex flex-col justify-between transition-all ${
                   isDark ? "bg-[#111417] border-white/[0.08]" : "bg-white border-stone-200"
-                } ${wallet.withdrawable ? "border-l-4 border-l-emerald-500" : "border-l-4 border-l-amber-500"}`}
+                } ${wallet.withdrawable ? "border-l-4 border-l-emerald-500" : "border-l-4 border-l-amber-500/80 opacity-85"}`}
               >
                 <div>
-                  <div className="flex items-start justify-between mb-4">
-                    <h3 className="text-base font-bold">
-                      {wallet.label || (
-                        key === "distributorWallet" ? "📊 Distributor Wallet" :
-                        key === "sellerWallet" ? "💼 Direct Seller Wallet" :
-                        key === "userWallet" ? "👤 User Wallet" : key
+                  <div className="flex items-start justify-between gap-2 mb-4">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {wallet.code && (
+                        <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-md border ${
+                          wallet.withdrawable
+                            ? isDark ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30" : "bg-emerald-100 text-emerald-800 border-emerald-300"
+                            : isDark ? "bg-amber-500/15 text-amber-300 border-amber-500/30" : "bg-amber-100 text-amber-800 border-amber-300"
+                        }`}>
+                          {wallet.code}
+                        </span>
                       )}
-                    </h3>
-                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${
+                      <h3 className="text-base font-bold">
+                        {wallet.label || key}
+                      </h3>
+                    </div>
+                    <span className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shrink-0 ${
                       wallet.withdrawable
                         ? isDark ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/30" : "bg-emerald-50 text-emerald-700 border-emerald-200"
                         : isDark ? "bg-amber-500/15 text-amber-400 border-amber-500/30" : "bg-amber-50 text-amber-800 border-amber-200"
                     }`}>
-                      {wallet.withdrawable ? "Withdrawable" : "Locked"}
+                      {wallet.withdrawable ? "🔓 Unlocked" : "🔒 Locked"}
                     </span>
                   </div>
 
@@ -510,7 +545,6 @@ export default function PPCWallet({ setPage }) {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {/* Regular Wallet — PPC Balance */}
                       <div className={`p-4 rounded-2xl border ${
                         isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-stone-50 border-stone-100"
                       }`}>
@@ -533,13 +567,33 @@ export default function PPCWallet({ setPage }) {
                             ₹{wallet.estimatedValue?.toFixed(2) || "0.00"}
                           </span>
                         </div>
+                        {key === "dp" && (
+                          <div className="flex justify-between items-center pt-1.5 border-t border-white/[0.06]">
+                            <span className="text-stone-400">Royalty & Salary Cash:</span>
+                            <span className="font-black text-emerald-400">
+                              ₹{Number(wallet.royaltyRupees || 0).toLocaleString("en-IN")}
+                            </span>
+                          </div>
+                        )}
                       </div>
+
+                      {!wallet.withdrawable && wallet.unlockRequirement ? (
+                        <div className={`p-3 rounded-xl border text-[11px] font-semibold ${
+                          isDark ? "bg-amber-500/10 border-amber-500/20 text-amber-300" : "bg-amber-50 border-amber-200 text-amber-800"
+                        }`}>
+                          🔒 {wallet.unlockRequirement}
+                        </div>
+                      ) : wallet.note ? (
+                        <p className="text-[11px] text-stone-400 leading-relaxed">{wallet.note}</p>
+                      ) : null}
                     </div>
                   )}
                 </div>
 
-                {wallet.withdrawable && (() => {
-                  const hasFunds = wallet.isCash ? (wallet.rupeeBalance || 0) > 0 : (wallet.ppcCount || 0) > 0
+                {wallet.withdrawable ? (() => {
+                  const hasFunds = wallet.isCash
+                    ? (wallet.rupeeBalance || 0) > 0
+                    : ((wallet.ppcCount || 0) > 0 || (key === "dp" && (wallet.royaltyRupees || 0) > 0))
                   return (
                     <button
                       onClick={() => {
@@ -558,7 +612,13 @@ export default function PPCWallet({ setPage }) {
                       Request Withdrawal ➔
                     </button>
                   )
-                })()}
+                })() : (
+                  <div className={`w-full mt-4 py-2.5 px-3 rounded-xl text-center font-bold text-[11px] border ${
+                    isDark ? "bg-amber-500/5 border-amber-500/20 text-amber-400/90" : "bg-amber-50 border-amber-200 text-amber-800"
+                  }`}>
+                    🔒 Locked — {wallet.unlockRequirement || "Higher rank required"}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -696,6 +756,111 @@ export default function PPCWallet({ setPage }) {
               </div>
             )
           })()}
+
+          {/* DISTRIBUTOR LEVEL PROGRESSION ROADMAP */}
+          {walletData.role === "distributor" && walletData.distributorLevelProgression && (() => {
+            const prog = walletData.distributorLevelProgression
+            const thresholds = prog.thresholds || {}
+            const levelNames = prog.levelNames || {}
+            const levelRewards = prog.levelRewards || {}
+            const ppc = prog.totalPPC || 0
+            const sortedLevels = Object.entries(thresholds)
+              .map(([k, v]) => ({ n: parseInt(k.replace("level", "")), v: Number(v) }))
+              .filter(l => !isNaN(l.n) && !isNaN(l.v))
+              .sort((a, b) => a.n - b.n)
+
+            return (
+              <div className={`rounded-3xl border p-5 sm:p-7 shadow-xl space-y-5 ${
+                isDark ? "bg-[#111417] border-white/[0.08]" : "bg-white border-stone-200"
+              }`}>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase mb-1.5 border ${
+                      isDark ? "bg-purple-500/10 text-purple-400 border-purple-500/20" : "bg-purple-50 text-purple-700 border-purple-200"
+                    }`}>
+                      Distributor Progression
+                    </div>
+                    <h3 className="text-lg font-black tracking-tight">Distributor Level & Rewards</h3>
+                    <p className="text-xs text-stone-400 mt-0.5">
+                      Downline network PPC volume se Distributor rank milestones unlock hote hain!
+                    </p>
+                  </div>
+                  <div className={`px-4 py-2.5 rounded-2xl border flex items-center justify-between sm:justify-end gap-3 ${
+                    isDark ? "bg-white/[0.02] border-white/[0.06]" : "bg-stone-50 border-stone-100"
+                  }`}>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-stone-400">Network Pool:</span>
+                    <span className="text-xl font-black text-purple-400">{ppc} <span className="text-xs font-normal text-stone-400">PPC</span></span>
+                  </div>
+                </div>
+
+                <div className="bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 rounded-2xl p-4 text-white shadow-lg">
+                  <div className="text-[10px] uppercase font-mono tracking-wider opacity-80">Current Distributor Level</div>
+                  <div className="text-xl font-black mt-0.5">{prog.currentLevelName || "Distributor"}</div>
+                </div>
+
+                {prog.nextLevelName ? (
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs">
+                      <span className="font-medium text-stone-400">
+                        Next: <strong className="text-purple-400">{prog.nextLevelName}</strong>
+                      </span>
+                      <span className="font-bold text-purple-400">{ppc} / {prog.nextThreshold} PPC</span>
+                    </div>
+                    <div className={`h-2.5 rounded-full overflow-hidden ${isDark ? "bg-purple-950/60" : "bg-purple-100"}`}>
+                      <div style={{ width: `${prog.progress || 0}%` }} className="h-full bg-gradient-to-r from-purple-500 to-indigo-500 rounded-full transition-all duration-500" />
+                    </div>
+                    <p className="text-[11px] text-stone-400">
+                      {Math.max(0, (prog.nextThreshold || 0) - ppc)} PPC aur chahiye next level unlock karne ke liye!
+                    </p>
+                  </div>
+                ) : (
+                  <div className={`p-3.5 rounded-2xl text-xs font-bold border ${
+                    isDark ? "bg-amber-500/10 text-amber-300 border-amber-500/20" : "bg-amber-50 text-amber-800 border-amber-200"
+                  }`}>
+                    Maximum Distributor level achieve kar liya!
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+                  {sortedLevels.map(({ n, v }) => {
+                    const lvlName = levelNames[`level${n}`] || `Level ${n}`
+                    const reward = levelRewards[`level${n}`] || ""
+                    const done = ppc >= v
+                    const current = prog.currentLevel === n
+                    return (
+                      <div
+                        key={n}
+                        className={`p-4 rounded-2xl border flex flex-col justify-between space-y-3 transition-all ${
+                          current
+                            ? isDark ? "bg-purple-500/15 border-purple-500/40" : "bg-purple-50 border-purple-300"
+                            : done
+                              ? isDark ? "bg-emerald-500/10 border-emerald-500/20" : "bg-emerald-50/70 border-emerald-200"
+                              : isDark ? "bg-white/[0.02] border-white/[0.05] opacity-75" : "bg-stone-50 border-stone-200 opacity-80"
+                        }`}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between text-xs font-bold mb-1">
+                            <span className={done ? "text-emerald-400" : current ? "text-purple-400" : "text-stone-400"}>{lvlName}</span>
+                            <span className="font-mono text-[10px] text-stone-400">{v} PPC</span>
+                          </div>
+                          {reward && (
+                            <p className={`text-xs mt-1 font-medium ${done ? "text-emerald-500 font-bold" : isDark ? "text-stone-400" : "text-stone-600"}`}>
+                              {reward}
+                            </p>
+                          )}
+                        </div>
+                        {done && n > 0 && (
+                          <div className="pt-2 border-t border-white/[0.06]">
+                            <ClaimButton walletType="distributorWallet" level={n} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )
+          })()}
         </div>
       )}
 
@@ -739,12 +904,12 @@ export default function PPCWallet({ setPage }) {
                     const isCashItem = item.commissionType === "drp" || item.commissionType === "vendor"
                     const walletLabel =
                       item.walletLabel
-                      || (item.walletType === "drpWallet" ? "DRP Cash Wallet"
+                      || (item.walletType === "drpWallet" ? "Direct Retail Profit (DRP)"
                           : item.walletType === "vendorWallet" ? "Vendor Cash Wallet"
-                          : item.walletType === "userWallet" ? "User Wallet"
-                          : item.walletType === "sellerWalletAsSeller" ? "Direct Seller Wallet"
-                          : item.walletType === "sellerWallet" ? (walletData?.role === "distributor" ? "Distributor Wallet" : "Direct Seller Wallet")
-                          : item.walletType === "distributorWallet" ? "Distributor Wallet"
+                          : item.walletType === "userWallet" ? "Direct Selling Profit (DSP)"
+                          : item.walletType === "sellerWalletAsSeller" ? "Direct Team Profit (DTP)"
+                          : item.walletType === "sellerWallet" ? "Distributorship Profit (DP)"
+                          : item.walletType === "distributorWallet" ? "Distributor Level Pool"
                           : item.walletType || "—")
 
                     return (

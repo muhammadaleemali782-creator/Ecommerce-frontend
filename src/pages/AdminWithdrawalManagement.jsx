@@ -471,14 +471,12 @@ export default function AdminWithdrawalManagement() {
   }
   
   const getWalletLabel = (type) => {
-    if (type === "sellerWallet") return "Direct Seller / Network Wallet"
-    if (type === "sellerWalletAsSeller") return "Team Super DS / Seller Wallet"
-    if (type === "userWalletAsSeller") return "Direct PPC Wallet"
-    if (type === "distSellerWallet") return "Distributor's Direct Seller Wallet"
-    if (type === "distributorWallet") return "Distributor Wallet"
-    if (type === "drpWallet") return "DRP Cash Wallet (DS)"
+    if (type === "drpWallet") return "Direct Retail Profit (DRP)"
+    if (type === "userWalletAsSeller" || type === "userWallet") return "Direct Selling Profit (DSP)"
+    if (type === "sellerWalletAsSeller") return "Direct Team Profit (DTP)"
+    if (type === "sellerWallet" || type === "distSellerWallet" || type === "distributorWallet") return "Distributorship Profit (DP)"
+    if (type === "royaltyWallet") return "Distributorship Profit (DP) - Royalty"
     if (type === "vendorWallet") return "Vendor Cash Wallet"
-    if (type === "royaltyWallet") return "Royalty & Salary Cash Wallet"
     return type
   }
 

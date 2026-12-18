@@ -291,29 +291,46 @@ export default function WithdrawalRequest() {
     }
   }
 
-  const CASH_WALLETS = ["royaltyWallet", "drpWallet", "vendorWallet"]
+  const CASH_WALLETS = ["drp", "dp_royalty", "royaltyWallet", "drpWallet", "vendorWallet"]
   const isCashKey = (k) => CASH_WALLETS.includes(k)
 
   const getWithdrawableWallets = () => {
     if (!walletData?.wallets) return []
-    const dbFieldMap = {
-      sellerWallet:      walletData.role === "distributor" ? "sellerWallet" : "sellerWalletAsSeller",
-      sellerWalletAsSeller: "sellerWalletAsSeller",
-      distBalanceWallet: "sellerWallet",
-      distributorWallet: "distributorWallet",
-      userWallet:        "userWalletAsSeller",
-      drpWallet:         "drpWallet",
-      vendorWallet:      "vendorWallet",
-      royaltyWallet:     "royaltyWallet",
+    const items = []
+    for (const [key, w] of Object.entries(walletData.wallets)) {
+      const hasMainFunds = w.isCash ? (w.rupeeBalance || 0) > 0 : (w.ppcCount || 0) > 0
+      if (w.withdrawable && hasMainFunds) {
+        items.push({
+          key,
+          dbField: w.dbField || key,
+          ...w,
+          estimatedValue: w.isCash ? (w.rupeeBalance || 0) : (w.estimatedValue || 0)
+        })
+      }
+      if (key === "dp" && w.withdrawable && (w.royaltyRupees || 0) > 0) {
+        items.push({
+          key: "dp_royalty",
+          dbField: "royaltyWallet",
+          label: "Distributorship Profit (DP) - Royalty Cash",
+          isCash: true,
+          rupeeBalance: w.royaltyRupees,
+          estimatedValue: w.royaltyRupees,
+          withdrawable: true
+        })
+      }
     }
-    return Object.entries(walletData.wallets)
-      .filter(([_, w]) => w.withdrawable && ((w.ppcCount || 0) > 0 || (w.rupeeBalance || 0) > 0))
-      .map(([key, w]) => ({
-        key,
-        dbField: dbFieldMap[key] || key,
-        ...w,
-        estimatedValue: w.isCash ? (w.rupeeBalance || 0) : (w.estimatedValue || 0)
-      }))
+    if ((walletData.vendorWallet || 0) > 0 && !items.some(i => i.dbField === "vendorWallet")) {
+      items.push({
+        key: "vendorWallet",
+        dbField: "vendorWallet",
+        label: "Vendor Product Cash Wallet",
+        isCash: true,
+        rupeeBalance: walletData.vendorWallet,
+        estimatedValue: walletData.vendorWallet,
+        withdrawable: true
+      })
+    }
+    return items
   }
 
   const withdrawableWallets = getWithdrawableWallets()
@@ -323,13 +340,12 @@ export default function WithdrawalRequest() {
   const currentRate     = walletData?.currentPPCRate || 0
 
   const walletLabel = (key) => {
-    if (key === "sellerWallet" || key === "sellerWalletAsSeller") return "Team / Seller PPC Wallet"
-    if (key === "userWallet"   || key === "userWalletAsSeller")   return "Direct PPC Wallet"
-    if (key === "distBalanceWallet")                               return "Prior Distributor PPC Balance"
-    if (key === "distributorWallet")                               return "Distributor Wallet"
-    if (key === "royaltyWallet")                                   return "Royalty & Salary Cash Wallet"
-    if (key === "drpWallet")                                       return "DRP Cash Wallet (Direct Sale)"
-    if (key === "vendorWallet")                                    return "Vendor Product Cash Wallet"
+    if (key === "drp" || key === "drpWallet") return "Direct Retail Profit (DRP)"
+    if (key === "dsp" || key === "userWallet" || key === "userWalletAsSeller") return "Direct Selling Profit (DSP)"
+    if (key === "dtp" || key === "sellerWalletAsSeller") return "Direct Team Profit (DTP)"
+    if (key === "dp" || key === "sellerWallet" || key === "distributorWallet" || key === "distBalanceWallet") return "Distributorship Profit (DP)"
+    if (key === "dp_royalty" || key === "royaltyWallet") return "Distributorship Profit (DP) - Royalty"
+    if (key === "vendorWallet") return "Vendor Product Cash Wallet"
     return key
   }
 
@@ -536,7 +552,7 @@ export default function WithdrawalRequest() {
         </div>
 
         {/* ── DRP Income & Customer Discount Breakdown (For DS & Super DS Direct Sales) ── */}
-        {(drpSources.length > 0 || (walletData?.drpWallet || 0) > 0 || ["seller", "super_ds"].includes(walletData?.role)) && (
+        {(drpSources.length > 0 || (walletData?.drpWallet || 0) > 0 || ["seller", "super_ds", "distributor"].includes(walletData?.role)) && (
           <div className={`p-4 sm:p-6 border-b space-y-3 ${isDark ? "border-white/[0.06]" : "border-stone-100"}`}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wider text-emerald-500">
@@ -1010,7 +1026,7 @@ export default function WithdrawalRequest() {
                           </p>
                         )}
                         <p className="text-[11px] text-stone-400 capitalize mt-0.5">
-                          {req.paymentMethod?.replace("_", " ") || "—"} • {walletLabel(req.walletType?.replace("AsSeller", ""))}
+                          {req.paymentMethod?.replace("_", " ") || "—"} • {walletLabel(req.walletType)}
                         </p>
                       </div>
                       <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider border ${

@@ -98,7 +98,7 @@ function NetworkPicker({ downline, selected, onSelect, callerRole }) {
       {/* List */}
       <div style={{ maxHeight:260, overflowY:"auto", display:"flex", flexDirection:"column", gap:4 }}>
         {/* "Khud ke liye" — distributor ke liye nahi dikhao */}
-        {!isDistributorCaller && (
+        <>
           <div onClick={()=>onSelect(null)}
             style={{ display:"flex", alignItems:"center", gap:8, padding:"8px 12px", borderRadius:9, cursor:"pointer",
               border:`1.5px solid ${!selected ? "#3b82f6" : "#e2e8f0"}`,
@@ -108,7 +108,7 @@ function NetworkPicker({ downline, selected, onSelect, callerRole }) {
             <span style={{ fontSize:13, fontWeight:600, color: !selected?"#1d4ed8":"#334155", flex:1 }}>Khud ke liye (apni ID se)</span>
             {!selected && <span style={{ fontSize:10, color:"#3b82f6", fontWeight:700 }}>✓ Selected</span>}
           </div>
-        )}
+        </>
 
         {shown.map(d => {
           const c = getRC(d.role)
@@ -193,11 +193,10 @@ export default function Checkout({ setPage }) {
   }
 
   // ✅ Distributor, Super DS AND DS (seller) can place on behalf
-  // Distributor: MUST select someone (seller/user only), cannot order for self or other distributors
-  // DS / Super DS: can order for self OR on behalf of someone, AND can give customer discount (deducted from DRP)
-  const isDistributor = user?.role === "distributor"
+  // Single-ID upgrade: DS, Super DS AND Distributor can all order for self OR on behalf of downline, AND give customer discount from DRP
+  const isDistributor = false
   const canPlaceOnBehalf = ["seller", "super_ds", "distributor"].includes(user?.role)
-  const canGiveDiscount = user?.role === "seller" || user?.role === "super_ds"
+  const canGiveDiscount = ["seller", "super_ds", "distributor"].includes(user?.role)
   const [showPicker,    setShowPicker]    = useState(false)
   const [onBehalfOf,    setOnBehalfOf]    = useState(null) // selected user object
   const [downline,      setDownline]      = useState([])
